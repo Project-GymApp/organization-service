@@ -35,14 +35,16 @@ import org.springframework.web.cors.CorsConfiguration;
  * provisioning on the internet.
  */
 @Configuration
-@EnableConfigurationProperties(SecurityProperties.class)
+@EnableConfigurationProperties({JwtProperties.class, OperatorProperties.class})
 @EnableMethodSecurity
 public class SecurityConfig {
 
-    private final SecurityProperties properties;
+    private final JwtProperties jwtProperties;
+    private final OperatorProperties operatorProperties;
 
-    public SecurityConfig(SecurityProperties properties) {
-        this.properties = properties;
+    public SecurityConfig(JwtProperties jwtProperties, OperatorProperties operatorProperties) {
+        this.jwtProperties = jwtProperties;
+        this.operatorProperties = operatorProperties;
     }
 
     /** Adds the operator connector alongside the application's own. */
@@ -50,7 +52,7 @@ public class SecurityConfig {
     public WebServerFactoryCustomizer<TomcatServletWebServerFactory> operatorConnector() {
         return factory -> {
             Connector connector = new Connector(TomcatServletWebServerFactory.DEFAULT_PROTOCOL);
-            connector.setPort(properties.operator().port());
+            connector.setPort(operatorProperties.port());
             factory.addAdditionalConnectors(connector);
         };
     }
@@ -62,13 +64,13 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain operatorFilterChain(HttpSecurity http) throws Exception {
-        int operatorPort = properties.operator().port();
+        int operatorPort = operatorProperties.port();
         return http
                 .securityMatcher(request -> request.getLocalPort() == operatorPort)
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .addFilterBefore(new OperatorAuthenticationFilter(properties.operator().credential()),
+                .addFilterBefore(new OperatorAuthenticationFilter(operatorProperties.credential()),
                         UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("OPERATOR"))
                 .build();
@@ -110,11 +112,11 @@ public class SecurityConfig {
      */
     @Bean
     public JwtDecoder jwtDecoder() throws Exception {
-        String jwksUri = properties.jwt().jwksUri();
+        String jwksUri = jwtProperties.jwksUri();
         if (jwksUri != null && !jwksUri.isBlank()) {
             return NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
         }
-        String publicKey = properties.jwt().publicKey();
+        String publicKey = jwtProperties.publicKey();
         if (publicKey == null || publicKey.isBlank()) {
             // Fail at startup rather than accept unverifiable tokens later.
             throw new IllegalStateException(
