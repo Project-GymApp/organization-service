@@ -14,7 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -44,7 +43,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * security the application usually cannot tell the difference either — the row is
  * simply not there — which is the mechanism working as intended.
  */
-@AutoConfigureMockMvc
 class CrossTenantSuite extends IntegrationTestBase {
 
     private static final UUID TENANT_A = IsolationFixtures.TENANT_A;
@@ -84,6 +82,13 @@ class CrossTenantSuite extends IntegrationTestBase {
                 MockMvcRequestBuilders.put("/api/v1/branches/" + branchOfB + "/manager")
                         .contentType("application/json")
                         .content("{\"staffId\":\"" + UUID.randomUUID() + "\"}")));
+        operations.add(new Operation("read another gym's branch through the internal contract",
+                MockMvcRequestBuilders.get("/internal/v1/branches/" + branchOfB)));
+        operations.add(new Operation("read the gym's own configuration",
+                MockMvcRequestBuilders.get("/api/v1/configuration")));
+        operations.add(new Operation("change the gym's own configuration",
+                MockMvcRequestBuilders.patch("/api/v1/configuration")
+                        .contentType("application/json").content("{\"currency\":\"USD\"}")));
         return operations;
     }
 
@@ -128,6 +133,33 @@ class CrossTenantSuite extends IntegrationTestBase {
                     .as("%s without a token must be refused", operation.description())
                     .isIn(401, 403);
         }
+    }
+
+    /**
+     * The control this suite needs to mean anything.
+     *
+     * <p>Every assertion above is that an operation fails. If the tenant were
+     * never established — which happened once, when the tenant filter was
+     * anchored after a filter a resource server chain does not contain — every
+     * operation would fail for that reason instead, and the suite would pass
+     * while proving nothing.
+     */
+    @Test
+    @DisplayName("the acting gym can reach its own branch, so the failures above mean something")
+    void ownBranchIsReachable() throws Exception {
+        UUID branchOfA;
+        try (Connection owner = IsolationFixtures.owner()) {
+            branchOfA = IsolationFixtures.branchIfAbsent(owner, TENANT_A, "A Only");
+        }
+        String tokenForA = TestTokens.forStaff(TENANT_A, UUID.randomUUID(), "branches.read");
+
+        int status = mockMvc.perform(MockMvcRequestBuilders.get("/api/v1/branches/" + branchOfA)
+                        .header("Authorization", "Bearer " + tokenForA))
+                .andReturn().getResponse().getStatus();
+
+        assertThat(status)
+                .as("if this is 404 the tenant is not being established at all")
+                .isEqualTo(200);
     }
 
     /** One operation under test, and a readable name for the failure message. */
