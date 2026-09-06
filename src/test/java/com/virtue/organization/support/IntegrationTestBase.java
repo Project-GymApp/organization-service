@@ -38,6 +38,10 @@ public abstract class IntegrationTestBase {
     public static final String APP_ROLE = "virtue_organization_app";
     public static final String APP_PASSWORD = "test_app_password";
 
+    /** Fixed rather than random: the operator chain is matched on the local port. */
+    public static final int OPERATOR_PORT = 19081;
+    public static final String OPERATOR_CREDENTIAL = "test_operator_credential";
+
     private static final String EXTERNAL_URL = System.getenv("TEST_DB_URL");
     private static final String EXTERNAL_OWNER =
             System.getenv().getOrDefault("TEST_DB_OWNER", "virtue_organization_owner");
@@ -87,9 +91,7 @@ public abstract class IntegrationTestBase {
         // Verify tokens against the test key pair; Auth (004) supplies the real one.
         registry.add("virtue.security.jwt.public-key", TestTokens::publicKeyBase64);
 
-        // Any free port: these tests exercise the application surface, and the
-        // operator surface has its own dedicated tests.
-        registry.add("virtue.operator.port", () -> "0");
+        registry.add("virtue.operator.port", () -> String.valueOf(OPERATOR_PORT));
     }
 
     /** A connection as the restricted application role, for direct-datastore tests. */
