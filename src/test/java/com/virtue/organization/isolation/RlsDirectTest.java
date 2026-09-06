@@ -29,18 +29,18 @@ import org.junit.jupiter.api.Test;
  */
 class RlsDirectTest extends IntegrationTestBase {
 
-    private static final UUID TENANT_A = UUID.fromString("11111111-1111-1111-1111-111111111111");
-    private static final UUID TENANT_B = UUID.fromString("22222222-2222-2222-2222-222222222222");
+    private static final UUID TENANT_A = IsolationFixtures.TENANT_A;
+    private static final UUID TENANT_B = IsolationFixtures.TENANT_B;
 
     @BeforeAll
     static void seedTwoTenants() throws SQLException {
         // Seeded as the owner, because the policies would otherwise refuse the
-        // very rows the test needs.
+        // very rows the test needs. Idempotent, because the whole suite shares
+        // one database and every class seeds the same two gyms.
         try (Connection connection = ownerConnection()) {
-            insertTenant(connection, TENANT_A, "gyma", "Gym A");
-            insertTenant(connection, TENANT_B, "gymb", "Gym B");
-            insertBranch(connection, TENANT_A, "Sede Norte");
-            insertBranch(connection, TENANT_B, "Sede Norte");
+            IsolationFixtures.seed(connection);
+            insertConfiguration(connection, TENANT_A);
+            insertConfiguration(connection, TENANT_B);
         }
     }
 
@@ -77,10 +77,6 @@ class RlsDirectTest extends IntegrationTestBase {
     @Test
     @DisplayName("configuration is scoped the same way")
     void configurationIsAlsoScoped() throws SQLException {
-        try (Connection connection = ownerConnection()) {
-            insertConfiguration(connection, TENANT_A);
-            insertConfiguration(connection, TENANT_B);
-        }
         try (Connection connection = appConnection();
                 Statement statement = connection.createStatement();
                 ResultSet rs = statement.executeQuery("SELECT count(*) FROM configurations")) {
@@ -113,34 +109,6 @@ class RlsDirectTest extends IntegrationTestBase {
                 connection.prepareStatement("SELECT set_config('virtue.tenant_id', ?, false)")) {
             statement.setString(1, tenantId.toString());
             statement.execute();
-        }
-    }
-
-    private static void insertTenant(Connection connection, UUID id, String slug, String name)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO tenants (id, slug, name, status, provisioning_state, created_at, updated_at) "
-                        + "VALUES (?, ?, ?, 'ACTIVE', 'TENANT_CREATED', ?, ?)")) {
-            statement.setObject(1, id);
-            statement.setString(2, slug);
-            statement.setString(3, name);
-            statement.setObject(4, Instant.now().atOffset(java.time.ZoneOffset.UTC));
-            statement.setObject(5, Instant.now().atOffset(java.time.ZoneOffset.UTC));
-            statement.executeUpdate();
-        }
-    }
-
-    private static void insertBranch(Connection connection, UUID tenantId, String name)
-            throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO branches (id, tenant_id, name, status, created_at, updated_at) "
-                        + "VALUES (?, ?, ?, 'ACTIVE', ?, ?)")) {
-            statement.setObject(1, UUID.randomUUID());
-            statement.setObject(2, tenantId);
-            statement.setString(3, name);
-            statement.setObject(4, Instant.now().atOffset(java.time.ZoneOffset.UTC));
-            statement.setObject(5, Instant.now().atOffset(java.time.ZoneOffset.UTC));
-            statement.executeUpdate();
         }
     }
 
