@@ -12,10 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/**
- * Renders every failure as RFC 9457 problem details with a correlation id, the
- * uniform shape 001 requires of all Virtue services.
- */
+/** Renders every failure as RFC 9457 problem details with a correlation id. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -46,8 +43,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalStateException.class)
     public ProblemDetail handle(IllegalStateException e, HttpServletRequest request) {
-        // Raised when no tenant context could be established. Never defaulted to
-        // a tenant (spec FR-043).
         log.warn("Rejected request without resolvable tenant context: {}", request.getRequestURI());
         return problem(HttpStatus.UNAUTHORIZED, "No tenant context",
                 "The request carried no resolvable tenant context.",
@@ -56,8 +51,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception e, HttpServletRequest request) {
-        // Log the cause, return nothing about it: an internal message can leak
-        // schema or tenant detail.
+        // Logged but never returned: an internal message can leak schema or tenant detail.
         log.error("Unhandled failure on {}", request.getRequestURI(), e);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error",
                 "The request could not be completed.", null, request);

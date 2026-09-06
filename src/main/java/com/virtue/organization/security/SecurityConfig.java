@@ -24,15 +24,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 
 /**
- * Two surfaces on two ports.
+ * Two surfaces on two ports: staff tokens on the application port, a static
+ * credential on the operator one.
  *
- * <p>The application port serves the tenant-facing and service-to-service APIs
- * and requires a verified staff token. The operator port serves provisioning and
- * suspension, takes a static credential, and refuses staff tokens outright.
- *
- * <p>Separate ports rather than a path prefix: it makes "not publicly exposed"
- * an infrastructure decision, so one misconfigured route cannot put tenant
- * provisioning on the internet.
+ * <p>Separate ports rather than a path prefix, so one misconfigured route cannot
+ * put tenant provisioning on the internet.
  */
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, OperatorProperties.class})
@@ -47,7 +43,6 @@ public class SecurityConfig {
         this.operatorProperties = operatorProperties;
     }
 
-    /** Adds the operator connector alongside the application's own. */
     @Bean
     public WebServerFactoryCustomizer<TomcatServletWebServerFactory> operatorConnector() {
         return factory -> {
@@ -57,10 +52,6 @@ public class SecurityConfig {
         };
     }
 
-    /**
-     * Operator port. Ordered first and matched on the local port, so a request
-     * arriving on the application port never reaches these rules.
-     */
     @Bean
     @Order(1)
     public SecurityFilterChain operatorFilterChain(HttpSecurity http) throws Exception {
@@ -76,11 +67,6 @@ public class SecurityConfig {
                 .build();
     }
 
-    /**
-     * Application port. Every request needs a verified token; the operator paths
-     * are explicitly unreachable here, so the separation cannot be undone by a
-     * routing mistake.
-     */
     @Bean
     @Order(2)
     public SecurityFilterChain applicationFilterChain(HttpSecurity http,
@@ -105,11 +91,7 @@ public class SecurityConfig {
                 .build();
     }
 
-    /**
-     * Verifies tokens locally against a configured key. This service never calls
-     * Auth to authorize a request (001 FR-223), so an Auth outage cannot stop it
-     * serving. When Auth ships, set the JWKS URI and nothing else changes.
-     */
+    /** Verified locally, never by calling Auth, so an Auth outage cannot stop this service. */
     @Bean
     public JwtDecoder jwtDecoder() throws Exception {
         String jwksUri = jwtProperties.jwksUri();
@@ -132,7 +114,6 @@ public class SecurityConfig {
         return NimbusJwtDecoder.withPublicKey(key).build();
     }
 
-    /** Maps the {@code perms} claim to authorities so each operation can check its own. */
     private JwtAuthenticationConverter authenticationConverter() {
         JwtGrantedAuthoritiesConverter authorities = new JwtGrantedAuthoritiesConverter();
         authorities.setAuthoritiesClaimName(TokenClaims.PERMISSIONS);

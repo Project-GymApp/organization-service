@@ -5,13 +5,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The event envelope every Virtue service shares (001 contracts/events.md).
+ * The envelope every Virtue service shares.
  *
- * @param eventId unique, and the idempotency key every consumer deduplicates on
- * @param tenantId null only for platform-global events
- * @param occurredAt when the action happened, not when it was published — Audit
- *     records this, because asynchronous delivery makes receipt time meaningless
- * @param actorStaffId null when actorType is SYSTEM
+ * @param eventId the idempotency key consumers deduplicate on
+ * @param occurredAt when the action happened; asynchronous delivery makes
+ *     receipt time meaningless for an audit trail
  */
 public record DomainEvent(
         UUID eventId,

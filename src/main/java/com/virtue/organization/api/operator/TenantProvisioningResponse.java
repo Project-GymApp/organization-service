@@ -2,10 +2,6 @@ package com.virtue.organization.api.operator;
 
 import com.virtue.organization.domain.tenant.Tenant;
 
-/**
- * Provisioning progress. Hand-written rather than the entity serialised, so the
- * published shape stays deliberately narrower than the internal model.
- */
 public record TenantProvisioningResponse(
         String tenantId,
         String slug,

@@ -10,11 +10,7 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * A gym on the platform, and the authority for its existence across all of
- * Virtue (spec FR-001). No other service stores a tenant record; they carry the
- * identifier as an opaque scope value.
- */
+/** The authority for a gym's existence across Virtue; no other service stores one. */
 @Entity
 @Table(name = "tenants")
 public class Tenant {
@@ -43,7 +39,6 @@ public class Tenant {
     @Column(name = "provisioning_state", nullable = false)
     private ProvisioningState provisioningState;
 
-    /** Cross-service reference into People. No constraint, validated once at assignment. */
     @Column(name = "owner_user_id")
     private UUID ownerUserId;
 
@@ -70,12 +65,7 @@ public class Tenant {
         return tenant;
     }
 
-    /**
-     * Records the owner. The caller has already confirmed with People that the
-     * person exists, is active and is staff of this tenant (spec FR-004); that
-     * confirmation is never repeated afterwards, so a later deactivation does not
-     * rewrite history.
-     */
+    /** Confirmation happens in the caller and is never repeated, so history stays fixed. */
     public void assignOwner(UUID userId) {
         this.ownerUserId = userId;
         if (provisioningState == ProvisioningState.SUBSCRIBED
@@ -85,7 +75,6 @@ public class Tenant {
         touch();
     }
 
-    /** Marks the subscription step done. Idempotent, so a retry is harmless. */
     public void markSubscribed() {
         if (provisioningState == ProvisioningState.TENANT_CREATED) {
             this.provisioningState = ProvisioningState.SUBSCRIBED;
@@ -93,12 +82,7 @@ public class Tenant {
         }
     }
 
-    /**
-     * Finishes provisioning, making the tenant usable.
-     *
-     * @throws ApiException if no owner has been assigned — the database enforces
-     *     this too, but a clear refusal beats a constraint violation
-     */
+    /** The database enforces this too; refusing here gives a clearer failure. */
     public void completeProvisioning() {
         if (provisioningState == ProvisioningState.COMPLETE) {
             return;
@@ -141,7 +125,6 @@ public class Tenant {
         touch();
     }
 
-    /** Usable means provisioned and not suspended (spec FR-007). */
     public boolean isUsable() {
         return provisioningState == ProvisioningState.COMPLETE && status == TenantStatus.ACTIVE;
     }

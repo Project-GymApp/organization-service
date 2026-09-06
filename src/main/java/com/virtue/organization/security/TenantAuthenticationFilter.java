@@ -15,13 +15,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Establishes the tenant for the request from the verified token's {@code tenant}
- * claim, and from nowhere else.
+ * Establishes the tenant from the verified token, and from nowhere else: a path,
+ * query or body value is caller-controlled and forgeable.
  *
- * <p>Never from a path, query, header or body value: those are caller-controlled
- * and forgeable (spec FR-042). A token without a usable tenant claim leaves the
- * context unset, so downstream work either refuses outright or reads nothing —
- * never everything (spec FR-043).
+ * <p>A missing or malformed claim leaves the context unset, so downstream work
+ * reads nothing rather than guessing which tenant was meant.
  */
 @Component
 public class TenantAuthenticationFilter extends OncePerRequestFilter {
@@ -31,20 +29,22 @@ public class TenantAuthenticationFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
-            Jwt jwt = jwtAuthentication.getToken();
-            String tenantClaim = jwt.getClaimAsString(TokenClaims.TENANT);
-            if (tenantClaim != null && !tenantClaim.isBlank()) {
-                try {
-                    UUID tenantId = UUID.fromString(tenantClaim);
-                    TenantContext.set(tenantId);
-                    MDC.put("tenantId", tenantId.toString());
-                } catch (IllegalArgumentException e) {
-                    // A malformed claim is treated as no claim: refuse rather
-                    // than guess which tenant was meant.
-                    TenantContext.clear();
-                }
-            }
+            establishTenant(jwtAuthentication.getToken());
         }
         chain.doFilter(request, response);
+    }
+
+    private void establishTenant(Jwt token) {
+        String claim = token.getClaimAsString(TokenClaims.TENANT);
+        if (claim == null || claim.isBlank()) {
+            return;
+        }
+        try {
+            UUID tenantId = UUID.fromString(claim);
+            TenantContext.set(tenantId);
+            MDC.put("tenantId", tenantId.toString());
+        } catch (IllegalArgumentException e) {
+            TenantContext.clear();
+        }
     }
 }

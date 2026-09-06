@@ -8,10 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
-    /**
-     * Case-insensitive lookup, matching the {@code lower(slug)} unique index.
-     * Backs contract C7a, which Auth calls at sign-in.
-     */
+    /** Matches the {@code lower(slug)} unique index; Auth calls this at sign-in. */
     @Query("SELECT t FROM Tenant t WHERE lower(t.slug) = lower(:slug)")
     Optional<Tenant> findBySlugIgnoringCase(@Param("slug") String slug);
 

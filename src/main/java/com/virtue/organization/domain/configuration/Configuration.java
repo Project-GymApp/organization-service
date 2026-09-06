@@ -14,12 +14,10 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * A gym's operating configuration. Exactly one per tenant (spec FR-030), which
- * the unique constraint on {@code tenant_id} makes a database fact.
+ * Exactly one per tenant, enforced by a unique constraint rather than convention.
  *
  * <p>The enrollment fee is served to Membership &amp; Billing as a value to copy,
- * never as a reference to re-read: changing it must not alter enrollments already
- * recorded (spec FR-033).
+ * never a reference to re-read, so changing it cannot alter recorded enrollments.
  */
 @Entity
 @Table(name = "configurations")
@@ -92,11 +90,7 @@ public class Configuration {
         this.updatedAt = Instant.now();
     }
 
-    /**
-     * Money and dates cross service boundaries, so an unrecognised code would
-     * become an ambiguity in another service's records rather than a local
-     * mistake (spec FR-035).
-     */
+    /** Validated because it crosses service boundaries and gets copied into their records. */
     private static String validCurrency(String code) {
         try {
             return Currency.getInstance(code).getCurrencyCode();

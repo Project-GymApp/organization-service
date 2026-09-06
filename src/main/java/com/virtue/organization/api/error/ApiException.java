@@ -4,12 +4,9 @@ import java.net.URI;
 import org.springframework.http.HttpStatus;
 
 /**
- * A failure that maps to a specific problem-details response.
- *
- * <p>Note there is no distinct "belongs to another tenant" exception. Such a
- * request must be indistinguishable from the record not existing (spec FR-044),
- * so it raises {@link #notFound} like any other miss. Row-level security means
- * the code usually cannot tell the difference either, which is the point.
+ * There is deliberately no "belongs to another tenant" case: that must be
+ * indistinguishable from not existing, so it raises {@link #notFound} like any
+ * other miss.
  */
 public class ApiException extends RuntimeException {
 

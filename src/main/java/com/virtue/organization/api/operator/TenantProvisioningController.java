@@ -16,12 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * The operator surface: provisioning, served on a port of its own.
- *
- * <p>No tenant context exists for these calls — provisioning happens before a
- * tenant can be authenticated against. Authentication is the static operator
- * credential checked by the filter on that port, which also refuses any staff
- * session token whatever permissions it carries.
+ * Served on the operator port, which carries no tenant context and authenticates
+ * with a static credential rather than a staff session.
  */
 @RestController
 @RequestMapping("/operator/v1/tenants")
@@ -53,17 +49,12 @@ public class TenantProvisioningController {
         return TenantProvisioningResponse.of(provisioning.markSubscribed(tenantId));
     }
 
-    /**
-     * Records the owner. Refused with 503 until People exists to confirm the
-     * person — feature 003.
-     */
     @PutMapping("/{tenantId}/owner")
     public TenantProvisioningResponse assignOwner(@PathVariable UUID tenantId,
             @Valid @RequestBody AssignOwnerRequest request) {
         return TenantProvisioningResponse.of(provisioning.assignOwner(tenantId, request.staffId()));
     }
 
-    /** Finishes provisioning. Refuses while the tenant has no owner. */
     @PostMapping("/{tenantId}/complete")
     public TenantProvisioningResponse complete(@PathVariable UUID tenantId) {
         return TenantProvisioningResponse.of(provisioning.complete(tenantId));

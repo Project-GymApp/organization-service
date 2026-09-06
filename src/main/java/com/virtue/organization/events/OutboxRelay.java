@@ -13,17 +13,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Drains the outbox to RabbitMQ.
+ * Drains the outbox to RabbitMQ, at-least-once: a crash between publishing and
+ * marking causes redelivery, which is why consumers deduplicate on the event id.
+ * Marking first would lose events instead.
  *
- * <p>Delivery is at-least-once by construction: a crash between publishing and
- * marking the row published causes redelivery. That is why every consumer
- * deduplicates on the event id (001 FR-244) — the alternative, marking first,
- * would lose events instead, and losing an audit record breaks Constitution VII.
- *
- * <p>Nothing here consumes these events yet: Auth arrives in 004 and Audit in
- * 005. The relay is built now anyway because this service is responsible for
- * establishing the pattern the rest of the platform copies, and a relay that has
- * never run is an untested intention rather than a pattern.
+ * <p>No consumer exists yet — Auth is 004, Audit is 005.
  */
 @Component
 @ConditionalOnProperty(name = "virtue.outbox.relay.enabled", havingValue = "true", matchIfMissing = true)
@@ -53,9 +47,6 @@ public class OutboxRelay {
                 repository.findByPublishedAtIsNullOrderByOccurredAtAsc(Limit.of(batchSize));
         for (OutboxRecord record : pending) {
             if (record.getAttempts() >= maxAttempts) {
-                // Left unpublished and visible rather than dropped: an event
-                // that cannot be delivered is an operational problem to see,
-                // not one to hide.
                 continue;
             }
             try {

@@ -6,13 +6,8 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
- * Appends an event to the outbox.
- *
- * <p>Called from inside the transaction that makes the business change, so the
- * event and the change commit together. If the transaction rolls back no event
- * exists; if it commits the event will be delivered (spec FR-062). Publishing
- * happens afterwards, so a broker outage can never fail a business operation
- * (spec FR-063).
+ * Appends an event inside the transaction making the business change, so the two
+ * commit together and publishing afterwards cannot fail the operation.
  */
 @Component
 public class OutboxWriter {
@@ -43,9 +38,7 @@ public class OutboxWriter {
         try {
             return objectMapper.writeValueAsString(envelope);
         } catch (JacksonException e) {
-            // Failing the business transaction is correct: an event that cannot
-            // be serialised would be silently lost, and Constitution VII does
-            // not allow an auditable action to go unrecorded.
+            // Fail the business transaction rather than lose an auditable action.
             throw new IllegalStateException("Could not serialise event " + envelope.get("eventType"), e);
         }
     }
