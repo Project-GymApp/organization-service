@@ -1,0 +1,92 @@
+# Organization Service
+
+Owns the gym as an organization — tenant, branches, configuration — and is the
+authority for tenant existence across Virtue.
+
+Specification: `specs/002-organization-service` in the Virtue SaaS repository.
+Architecture reference: `specs/001-microservices-architecture`.
+
+## Running it
+
+```bash
+./mvnw spring-boot:run
+```
+
+Spring Boot's Docker Compose support starts PostgreSQL and RabbitMQ from
+`compose.yaml`. Flyway creates each tenant-scoped table together with its
+row-level security policy.
+
+## Two ports
+
+| Port | Serves | Authentication |
+|------|--------|----------------|
+| 8081 | `/api/v1` (staff) and `/internal/v1` (other services) | Staff session token, verified locally |
+| 9081 | `/operator/v1` — provisioning and suspension | Static operator credential |
+
+**The operator port must never be published.** It is a separate port precisely so
+that "not publicly exposed" is an infrastructure decision rather than a
+configuration one. It refuses any request carrying a staff session token,
+whatever permissions that token holds.
+
+## Two database roles, and why it matters
+
+| Role | Rights | Used by |
+|------|--------|---------|
+| `virtue_organization_owner` | Owns the tables; runs migrations | Flyway only |
+| `virtue_organization_app` | `SELECT`/`INSERT`/`UPDATE`; **not** owner, **not** superuser, **no** `BYPASSRLS`, **no** `DELETE` | The application |
+
+**Never grant `BYPASSRLS` to the application role.** Doing so silently removes
+every tenant isolation guarantee in the service and breaks no functional test —
+which is why `DatabaseRoleTest` asserts it is absent.
+
+`DELETE` is withheld on business tables rather than merely discouraged, so a
+stray delete fails at the database. Business history is archived or deactivated,
+never destroyed.
+
+## Tenant isolation
+
+Enforced by PostgreSQL row-level security, not by application code. The scope is
+published by `TenantScopedDataSource` when a transaction begins, from the tenant
+claim in the verified token.
+
+Two consequences worth knowing:
+
+- **Reading tenant data requires a transaction.** Outside one no scope is
+  published, the policies match no row, and reads return nothing. That is the
+  fail-closed direction.
+- **The tenant must be established before the transaction begins.** The filter
+  chain guarantees it in production. If it is ever violated the result is an
+  empty read, never another tenant's data.
+
+## Tests
+
+```bash
+./mvnw verify
+```
+
+The build fails on any isolation, contract or architecture failure. These are
+constitutional requirements, not warnings.
+
+### If Testcontainers cannot reach your Docker
+
+Docker Desktop 29 on Windows proxies its named pipes through an endpoint that
+answers docker-java with HTTP 400, so Testcontainers cannot start containers.
+Start a database yourself and point the tests at it:
+
+```bash
+docker run -d --name virtue-test-db -e POSTGRES_DB=organization -e POSTGRES_USER=virtue_organization_owner -e POSTGRES_PASSWORD=owner_password -p 55433:5432 postgres:17-alpine
+```
+
+```bash
+TEST_DB_URL=jdbc:postgresql://localhost:55433/organization ./mvnw verify
+```
+
+## Not built yet
+
+- **Provisioning cannot reach `COMPLETE`** — it needs an owner, People creates
+  people, and People is feature 003. The assign-owner operation is implemented
+  and returns 503 until then, which is the specified behaviour.
+- **Sign-in cannot be demonstrated end to end** — Auth issues tokens and is
+  feature 004. This service only verifies them; tests mint their own with a
+  throwaway key pair. When Auth ships, set `virtue.security.jwt.jwks-uri` and no
+  code changes.
