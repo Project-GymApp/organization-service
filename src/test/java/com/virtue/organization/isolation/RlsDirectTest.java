@@ -97,8 +97,9 @@ class RlsDirectTest extends IntegrationTestBase {
                 statement.execute("BEGIN");
                 statement.execute("SELECT set_config('virtue.tenant_id', 'not-a-uuid', true)");
             }
-            // The policy casts the setting to uuid; a bad value must fail the
-            // query rather than degrade into matching everything.
+            // A blank setting is tolerated and means "no tenant" (V6), but a
+            // genuinely malformed value must still fail the query rather than
+            // degrade into matching everything.
             assertThatThrownBy(() -> {
                 try (Statement statement = connection.createStatement()) {
                     statement.executeQuery("SELECT count(*) FROM branches");

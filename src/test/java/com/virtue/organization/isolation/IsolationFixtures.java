@@ -17,13 +17,38 @@ final class IsolationFixtures {
     private IsolationFixtures() {
     }
 
-    /** Seeded as the owner, because the policies would refuse the rows the tests need. */
+    /**
+     * Seeded as the owner, because the policies would refuse the rows the tests
+     * need.
+     *
+     * <p>Idempotent: several test classes seed the same two gyms into one shared
+     * database, and each runs in its own Spring context. A strict insert would
+     * make the second class to run fail on the unique index rather than on
+     * anything it was testing.
+     */
     static void seed(Connection owner) throws SQLException {
         tenant(owner, TENANT_A, "gym-a");
         tenant(owner, TENANT_B, "gym-b");
         // The same branch name in both gyms: per-tenant uniqueness, not global.
-        branch(owner, TENANT_A, "Sede Norte");
-        branch(owner, TENANT_B, "Sede Norte");
+        branchIfAbsent(owner, TENANT_A, "Sede Norte");
+        branchIfAbsent(owner, TENANT_B, "Sede Norte");
+    }
+
+    /** Insert only when that gym has no branch of this name. */
+    static void branchIfAbsent(Connection connection, UUID tenantId, String name)
+            throws SQLException {
+        try (PreparedStatement s = connection.prepareStatement(
+                "SELECT count(*) FROM branches WHERE tenant_id = ? AND lower(name) = lower(?)")) {
+            s.setObject(1, tenantId);
+            s.setString(2, name);
+            try (java.sql.ResultSet rs = s.executeQuery()) {
+                rs.next();
+                if (rs.getInt(1) > 0) {
+                    return;
+                }
+            }
+        }
+        branch(connection, tenantId, name);
     }
 
     static void tenant(Connection connection, UUID id, String slug) throws SQLException {
