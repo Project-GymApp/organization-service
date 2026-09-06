@@ -8,6 +8,7 @@ import com.virtue.organization.domain.configuration.Configuration;
 import com.virtue.organization.domain.configuration.ConfigurationRepository;
 import com.virtue.organization.events.DomainEvent;
 import com.virtue.organization.events.OutboxWriter;
+import com.virtue.organization.persistence.TenantScope;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
@@ -30,13 +31,16 @@ public class TenantProvisioningService {
     private final ConfigurationRepository configurations;
     private final PeopleClient peopleClient;
     private final OutboxWriter outbox;
+    private final TenantScope tenantScope;
 
     public TenantProvisioningService(TenantRepository tenants,
-            ConfigurationRepository configurations, PeopleClient peopleClient, OutboxWriter outbox) {
+            ConfigurationRepository configurations, PeopleClient peopleClient, OutboxWriter outbox,
+            TenantScope tenantScope) {
         this.tenants = tenants;
         this.configurations = configurations;
         this.peopleClient = peopleClient;
         this.outbox = outbox;
+        this.tenantScope = tenantScope;
     }
 
     @Transactional
@@ -52,6 +56,7 @@ public class TenantProvisioningService {
         } catch (DataIntegrityViolationException e) {
             throw slugTaken();
         }
+        tenantScope.adopt(tenant.getId());
         configurations.save(
                 Configuration.create(tenant.getId(), currency, timezone, enrollmentFee));
         return tenant;
