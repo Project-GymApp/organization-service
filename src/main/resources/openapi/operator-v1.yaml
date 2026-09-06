@@ -1,0 +1,271 @@
+openapi: 3.1.0
+info:
+  title: Organization Service — Operator API
+  version: 1.0.0
+  description: |
+    Provisioning and tenant lifecycle, performed by Virtue rather than by any gym.
+
+    Served on a **separate port** from the tenant-facing API, so "not publicly
+    exposed" is enforceable by infrastructure rather than by configuration
+    (clarification C1). Any request carrying a staff session token is refused,
+    whatever permissions it holds.
+
+    There is deliberately no platform-operator account model: authentication is a
+    single static credential.
+
+servers:
+  - url: http://localhost:9081
+    description: Operator port. Never published outside a trusted network.
+
+security:
+  - operatorCredential: []
+
+paths:
+  /operator/v1/tenants:
+    post:
+      summary: Provision a gym
+      description: |
+        Creates the tenant and its configuration in one transaction, leaving it
+        at TENANT_CREATED and unusable.
+
+        Idempotent on the short code: repeating the request for a gym still at
+        TENANT_CREATED returns the existing tenant rather than duplicating, so a
+        retry after a timeout is safe.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProvisionTenantRequest"
+      responses:
+        "201":
+          description: Tenant created, provisioning begun
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "409":
+          description: |
+            The short code is already in use. The response says nothing about the
+            gym holding it — not its name, not its state, not that it is active.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /operator/v1/tenants/{tenantId}:
+    get:
+      summary: Read provisioning progress
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Current state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "404":
+          $ref: "#/components/responses/Problem"
+
+  /operator/v1/tenants/{tenantId}/subscription:
+    post:
+      summary: Mark the subscription attached
+      description: Idempotent. Repeating it is harmless.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Advanced to SUBSCRIBED
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "404":
+          $ref: "#/components/responses/Problem"
+
+  /operator/v1/tenants/{tenantId}/owner:
+    put:
+      summary: Record the gym's owner
+      description: |
+        Confirms with People that the person exists, is active and is staff of
+        this tenant, then records them. The confirmation is never repeated, so a
+        later deactivation does not rewrite history.
+
+        **People is feature 003.** Until it exists this returns 503.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignOwnerRequest"
+      responses:
+        "200":
+          description: Owner recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "422":
+          description: The person is not active staff of this gym
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: People could not be reached, so the owner was not recorded
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+  /operator/v1/tenants/{tenantId}/complete:
+    post:
+      summary: Finish provisioning
+      description: |
+        Makes the tenant usable. Refused while it has no owner — and therefore
+        unreachable until People exists.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Provisioning complete; the tenant is usable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "422":
+          description: No owner has been assigned
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
+components:
+  securitySchemes:
+    operatorCredential:
+      type: apiKey
+      in: header
+      name: X-Operator-Credential
+
+  parameters:
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+
+  schemas:
+    ProvisionTenantRequest:
+      type: object
+      required: [slug, name, currency, timezone, enrollmentFee]
+      properties:
+        slug:
+          type: string
+          description: |
+            Platform-wide unique short code, compared without case. Chosen by
+            whoever provisions rather than derived from the name, because a
+            derived code would collide as soon as two gyms share a name. There
+            is no rename operation.
+          pattern: "^[a-zA-Z0-9][a-zA-Z0-9-]{1,38}[a-zA-Z0-9]$"
+          examples: [northgym]
+        name:
+          type: string
+          examples: ["North Gym"]
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          description: ISO 4217. Validated, because it crosses service boundaries.
+          examples: [COP]
+        timezone:
+          type: string
+          description: IANA identifier. Validated, for the same reason.
+          examples: [America/Bogota]
+        enrollmentFee:
+          type: number
+          minimum: 0
+          description: Read by Membership & Billing at enrollment and copied there.
+
+    AssignOwnerRequest:
+      type: object
+      required: [staffId]
+      properties:
+        staffId:
+          type: string
+          format: uuid
+
+    TenantProvisioningResponse:
+      type: object
+      required: [tenantId, slug, name, status, provisioningState, usable]
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [PROVISIONING, ACTIVE, SUSPENDED]
+        provisioningState:
+          type: string
+          enum: [TENANT_CREATED, SUBSCRIBED, OWNER_ASSIGNED, COMPLETE]
+        usable:
+          type: boolean
+          description: |
+            True only when provisioning is COMPLETE and the tenant is ACTIVE. No
+            session may be issued for a tenant that is not usable.
+
+    Problem:
+      type: object
+      description: RFC 9457, plus the correlation id every Virtue service returns.
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        correlationId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
