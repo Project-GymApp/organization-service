@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
@@ -39,10 +40,20 @@ public class PeopleClient {
 
     private final RestClient restClient;
 
-    public PeopleClient(RestClient.Builder builder,
+    public PeopleClient(
             @Value("${virtue.clients.people.base-url:http://people-service:8082}") String baseUrl,
             @Value("${virtue.clients.people.timeout:2s}") Duration timeout) {
-        this.restClient = builder.baseUrl(baseUrl).build();
+        // Built directly rather than from an injected builder: this is the only
+        // outbound call the service makes, and the timeout matters more than the
+        // shared configuration would. 001 fixes 2s for validation reads, and a
+        // call that hangs would hold up a gym owner assigning a manager.
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(timeout);
+        requestFactory.setReadTimeout(timeout);
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestFactory(requestFactory)
+                .build();
     }
 
     /**
