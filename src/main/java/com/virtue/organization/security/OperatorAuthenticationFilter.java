@@ -33,7 +33,9 @@ public class OperatorAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
         if (carriesStaffToken(request) || !presentsOperatorCredential(request)) {
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+            // setStatus, not sendError: an error dispatch re-enters the security
+            // chain and is denied there as 403, hiding the real reason.
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
         SecurityContextHolder.getContext().setAuthentication(
