@@ -11,7 +11,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Instant;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,8 +32,8 @@ class RlsDirectTest extends IntegrationTestBase {
     private static final UUID TENANT_A = IsolationFixtures.TENANT_A;
     private static final UUID TENANT_B = IsolationFixtures.TENANT_B;
 
-    @BeforeAll
-    static void seedTwoTenants() throws SQLException {
+    @BeforeEach
+    void seedTwoTenants() throws SQLException {
         // Seeded as the owner, because the policies would otherwise refuse the
         // very rows the test needs. Idempotent, because the whole suite shares
         // one database and every class seeds the same two gyms.

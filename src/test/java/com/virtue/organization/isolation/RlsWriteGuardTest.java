@@ -7,7 +7,7 @@ import com.virtue.organization.support.IntegrationTestBase;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test;
  */
 class RlsWriteGuardTest extends IntegrationTestBase {
 
-    @BeforeAll
-    static void seed() throws SQLException {
+    @BeforeEach
+    void seed() throws SQLException {
         try (Connection owner = IsolationFixtures.owner()) {
             IsolationFixtures.seed(owner);
         }

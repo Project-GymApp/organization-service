@@ -34,21 +34,20 @@ final class IsolationFixtures {
         branchIfAbsent(owner, TENANT_B, "Sede Norte");
     }
 
-    /** Insert only when that gym has no branch of this name. */
-    static void branchIfAbsent(Connection connection, UUID tenantId, String name)
+    /** The gym's branch of this name, created if it does not exist yet. */
+    static UUID branchIfAbsent(Connection connection, UUID tenantId, String name)
             throws SQLException {
         try (PreparedStatement s = connection.prepareStatement(
-                "SELECT count(*) FROM branches WHERE tenant_id = ? AND lower(name) = lower(?)")) {
+                "SELECT id FROM branches WHERE tenant_id = ? AND lower(name) = lower(?)")) {
             s.setObject(1, tenantId);
             s.setString(2, name);
             try (java.sql.ResultSet rs = s.executeQuery()) {
-                rs.next();
-                if (rs.getInt(1) > 0) {
-                    return;
+                if (rs.next()) {
+                    return rs.getObject(1, UUID.class);
                 }
             }
         }
-        branch(connection, tenantId, name);
+        return branch(connection, tenantId, name);
     }
 
     static void tenant(Connection connection, UUID id, String slug) throws SQLException {

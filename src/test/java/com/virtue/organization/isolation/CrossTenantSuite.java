@@ -10,13 +10,15 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
  * The suite spec FR-045 and SC-001 require: authenticated as gym A, attempt every
@@ -42,35 +44,47 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * security the application usually cannot tell the difference either — the row is
  * simply not there — which is the mechanism working as intended.
  */
+@AutoConfigureMockMvc
 class CrossTenantSuite extends IntegrationTestBase {
 
     private static final UUID TENANT_A = IsolationFixtures.TENANT_A;
     private static final UUID TENANT_B = IsolationFixtures.TENANT_B;
 
     /** A branch belonging to gym B, for gym A to fail to reach. */
-    static UUID branchOfB;
+    private static UUID branchOfB;
 
     @Autowired
     private MockMvc mockMvc;
 
-    @BeforeAll
-    static void seed() throws SQLException {
+    @BeforeEach
+    void seed() throws SQLException {
         try (Connection owner = IsolationFixtures.owner()) {
             IsolationFixtures.tenant(owner, TENANT_A, "cross-a");
             IsolationFixtures.tenant(owner, TENANT_B, "cross-b");
-            branchOfB = IsolationFixtures.branch(owner, TENANT_B, "B Only");
+            branchOfB = IsolationFixtures.branchIfAbsent(owner, TENANT_B, "B Only");
         }
     }
 
     /**
      * Every tenant-facing operation, paired with an identifier belonging to the
-     * other gym.
-     *
-     * <p>Empty until T060. Each story phase appends its own entries here; that is
-     * the task named at the end of every phase in tasks.md.
+     * other gym. Each story phase appends its own entries here.
      */
-    private static List<Operation> operations() {
-        return new ArrayList<>();
+    private List<Operation> operations() {
+        List<Operation> operations = new ArrayList<>();
+        operations.add(new Operation("read another gym's branch",
+                MockMvcRequestBuilders.get("/api/v1/branches/" + branchOfB)));
+        operations.add(new Operation("edit another gym's branch",
+                MockMvcRequestBuilders.patch("/api/v1/branches/" + branchOfB)
+                        .contentType("application/json").content("{\"city\":\"Taken\"}")));
+        operations.add(new Operation("deactivate another gym's branch",
+                MockMvcRequestBuilders.post("/api/v1/branches/" + branchOfB + "/deactivate")));
+        operations.add(new Operation("reactivate another gym's branch",
+                MockMvcRequestBuilders.post("/api/v1/branches/" + branchOfB + "/reactivate")));
+        operations.add(new Operation("assign a manager to another gym's branch",
+                MockMvcRequestBuilders.put("/api/v1/branches/" + branchOfB + "/manager")
+                        .contentType("application/json")
+                        .content("{\"staffId\":\"" + UUID.randomUUID() + "\"}")));
+        return operations;
     }
 
     @Test

@@ -6,7 +6,7 @@ import com.virtue.organization.support.IntegrationTestBase;
 import jakarta.persistence.EntityManager;
 import java.sql.Connection;
 import java.sql.SQLException;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,8 +26,8 @@ class RlsNativeQueryTest extends IntegrationTestBase {
     @Autowired
     private EntityManager entityManager;
 
-    @BeforeAll
-    static void seed() throws SQLException {
+    @BeforeEach
+    void seed() throws SQLException {
         try (Connection owner = IsolationFixtures.owner()) {
             IsolationFixtures.seed(owner);
         }
