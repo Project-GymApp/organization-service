@@ -59,4 +59,14 @@ public class TenantProvisioningController {
     public TenantProvisioningResponse complete(@PathVariable UUID tenantId) {
         return TenantProvisioningResponse.of(provisioning.complete(tenantId));
     }
+
+    @PostMapping("/{tenantId}/suspend")
+    public TenantProvisioningResponse suspend(@PathVariable UUID tenantId) {
+        return TenantProvisioningResponse.of(provisioning.suspend(tenantId));
+    }
+
+    @PostMapping("/{tenantId}/reactivate")
+    public TenantProvisioningResponse reactivate(@PathVariable UUID tenantId) {
+        return TenantProvisioningResponse.of(provisioning.reactivate(tenantId));
+    }
 }

@@ -149,6 +149,44 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
 
+  /operator/v1/tenants/{tenantId}/suspend:
+    post:
+      summary: Suspend a gym
+      description: |
+        Its data is untouched. Auth stops issuing sessions for it, and existing
+        ones cannot be renewed.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Suspended
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "404":
+          $ref: "#/components/responses/Problem"
+
+  /operator/v1/tenants/{tenantId}/reactivate:
+    post:
+      summary: Restore a suspended gym
+      description: Refused for a gym whose provisioning never completed.
+      parameters:
+        - $ref: "#/components/parameters/TenantId"
+      responses:
+        "200":
+          description: Restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantProvisioningResponse"
+        "422":
+          description: Provisioning never completed
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+
 components:
   securitySchemes:
     operatorCredential:

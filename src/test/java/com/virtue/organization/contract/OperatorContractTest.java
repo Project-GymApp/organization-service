@@ -90,7 +90,9 @@ class OperatorContractTest extends IntegrationTestBase {
                 "/operator/v1/tenants/{tenantId}",
                 "/operator/v1/tenants/{tenantId}/subscription",
                 "/operator/v1/tenants/{tenantId}/owner",
-                "/operator/v1/tenants/{tenantId}/complete");
+                "/operator/v1/tenants/{tenantId}/complete",
+                "/operator/v1/tenants/{tenantId}/suspend",
+                "/operator/v1/tenants/{tenantId}/reactivate");
     }
 
     @Test

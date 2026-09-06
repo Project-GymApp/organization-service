@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -30,8 +31,14 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * way its client rejects. Rather than leave the isolation suite unrunnable on
  * such a machine, the tests accept a database someone else started. What is under
  * test is PostgreSQL's behaviour, not Testcontainers'.
+ *
+ * <h2>One context for every test</h2>
+ * MockMvc is configured here rather than per class so that all tests share a
+ * single cached context. Two contexts would both try to bind the operator port,
+ * and the second would fail to start.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class IntegrationTestBase {
 

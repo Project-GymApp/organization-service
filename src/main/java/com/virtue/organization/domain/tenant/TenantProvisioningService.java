@@ -93,6 +93,24 @@ public class TenantProvisioningService {
         return tenant;
     }
 
+    @Transactional
+    public Tenant suspend(UUID tenantId) {
+        Tenant tenant = require(tenantId);
+        tenant.suspend();
+        outbox.append(DomainEvent.systemAction("organization.tenant.suspended",
+                tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
+        return tenant;
+    }
+
+    @Transactional
+    public Tenant reactivate(UUID tenantId) {
+        Tenant tenant = require(tenantId);
+        tenant.reactivate();
+        outbox.append(DomainEvent.systemAction("organization.tenant.reactivated",
+                tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
+        return tenant;
+    }
+
     @Transactional(readOnly = true)
     public Tenant get(UUID tenantId) {
         return require(tenantId);
