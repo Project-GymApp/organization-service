@@ -24,8 +24,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 public abstract class IntegrationTestBase {
 
-    static final String APP_ROLE = "virtue_organization_app";
-    static final String APP_PASSWORD = "test_app_password";
+    public static final String APP_ROLE = "virtue_organization_app";
+    public static final String APP_PASSWORD = "test_app_password";
 
     static final PostgreSQLContainer<?> POSTGRES =
             new PostgreSQLContainer<>("postgres:17-alpine")
