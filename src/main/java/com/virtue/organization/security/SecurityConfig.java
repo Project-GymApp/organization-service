@@ -20,6 +20,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
@@ -84,10 +85,19 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/operator/**").denyAll()
                         .requestMatchers("/actuator/health/**").permitAll()
+                        // Auth calls these while establishing a session, so no
+                        // token exists yet to present. They expose only whether
+                        // a gym exists and may be signed in to, and are reachable
+                        // on the private network only.
+                        .requestMatchers("/internal/v1/tenants/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter())))
-                .addFilterAfter(tenantFilter, UsernamePasswordAuthenticationFilter.class)
+                // After the bearer token is authenticated, not after the form
+                // login filter, which a resource server chain does not contain:
+                // anchoring there runs this before the token is verified and
+                // leaves the tenant unset for every request.
+                .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
