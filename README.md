@@ -43,6 +43,13 @@ which is why `DatabaseRoleTest` asserts it is absent.
 stray delete fails at the database. Business history is archived or deactivated,
 never destroyed.
 
+### Rotating the application role's password
+
+The migration creates the role only if it does not exist, and never resets an
+existing role's password — a migration must not overwrite a production
+credential. The placeholder therefore applies on first creation only; rotate it
+with `ALTER ROLE` outside the migration.
+
 ## Tenant isolation
 
 Enforced by PostgreSQL row-level security, not by application code. The scope is
@@ -80,6 +87,11 @@ docker run -d --name virtue-test-db -e POSTGRES_DB=organization -e POSTGRES_USER
 ```bash
 TEST_DB_URL=jdbc:postgresql://localhost:55433/organization ./mvnw verify
 ```
+
+## The isolation pattern
+
+[docs/isolation-pattern.md](docs/isolation-pattern.md) records the five pieces
+and the six tests, for the next service to copy rather than rediscover.
 
 ## Not built yet
 
