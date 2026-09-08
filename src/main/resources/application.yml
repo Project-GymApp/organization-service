@@ -128,5 +128,7 @@ virtue:
     credential: test_operator_credential
   outbox:
     relay:
-      # Tests drive the relay explicitly so that assertions are deterministic.
-      enabled: false
+      # The relay exists so tests can drive drain() directly; the interval keeps
+      # the schedule from firing between an assertion and the next.
+      enabled: true
+      poll-interval: 1h
