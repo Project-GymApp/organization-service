@@ -123,6 +123,20 @@ class DegradedOperationTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("health and readiness answer while the only dependency is absent")
+    void healthReportsUpWithoutPeople() throws Exception {
+        HttpResponse<String> health = http.send(
+                HttpRequest.newBuilder(URI.create("http://localhost:" + MANAGEMENT_PORT
+                        + "/actuator/health/readiness")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(health.statusCode())
+                .as("People being absent must not make this service report itself unready")
+                .isEqualTo(200);
+        assertThat(health.body()).contains("UP");
+    }
+
+    @Test
     @DisplayName("the operator paths are unreachable on the application port")
     void operatorPathsAreDeniedOnTheApplicationPort() throws Exception {
         String token = TestTokens.forStaff(UUID.randomUUID(), UUID.randomUUID(), "tenant.update");

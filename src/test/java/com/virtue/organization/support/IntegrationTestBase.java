@@ -47,6 +47,7 @@ public abstract class IntegrationTestBase {
 
     /** Fixed rather than random: the operator chain is matched on the local port. */
     public static final int OPERATOR_PORT = 19081;
+    public static final int MANAGEMENT_PORT = 19181;
     public static final String OPERATOR_CREDENTIAL = "test_operator_credential";
 
     private static final String EXTERNAL_URL = System.getenv("TEST_DB_URL");
@@ -99,6 +100,7 @@ public abstract class IntegrationTestBase {
         registry.add("virtue.security.jwt.public-key", TestTokens::publicKeyBase64);
 
         registry.add("virtue.operator.port", () -> String.valueOf(OPERATOR_PORT));
+        registry.add("management.server.port", () -> String.valueOf(MANAGEMENT_PORT));
     }
 
     /** A connection as the restricted application role, for direct-datastore tests. */
