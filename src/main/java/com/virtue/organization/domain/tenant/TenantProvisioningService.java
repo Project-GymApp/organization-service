@@ -72,7 +72,7 @@ public class TenantProvisioningService {
     @Transactional
     public Tenant assignOwner(UUID tenantId, UUID staffId) {
         Tenant tenant = require(tenantId);
-        StaffSummary staff = peopleClient.confirmActiveStaff(staffId)
+        StaffSummary staff = peopleClient.confirmActiveStaff(tenantId, staffId)
                 .filter(StaffSummary::active)
                 .orElseThrow(() -> ApiException.ruleViolated(
                         "That person is not active staff of this gym."));

@@ -24,6 +24,8 @@ public class PeopleClient {
 
     private static final Logger log = LoggerFactory.getLogger(PeopleClient.class);
 
+    private static final String TENANT_HEADER = "X-Virtue-Tenant-Id";
+
     private final RestClient restClient;
 
     public PeopleClient(
@@ -42,10 +44,16 @@ public class PeopleClient {
      * @throws ApiException when People is unreachable, so the caller refuses
      *     rather than recording an owner who may not exist
      */
-    public Optional<StaffSummary> confirmActiveStaff(UUID staffId) {
+    public Optional<StaffSummary> confirmActiveStaff(UUID tenantId, UUID staffId) {
         try {
             return Optional.ofNullable(restClient.get()
                     .uri("/internal/v1/staff/{staffId}/active", staffId)
+                    // People is tenant-scoped and this call carries no session:
+                    // provisioning happens before any staff session for the
+                    // tenant can exist. Without the tenant, People could only
+                    // answer by identifier alone — a cross-tenant read
+                    // (001 contracts C4, amended 2026-09-18).
+                    .header(TENANT_HEADER, tenantId.toString())
                     .retrieve()
                     .body(StaffSummary.class));
         } catch (RestClientException e) {

@@ -76,7 +76,7 @@ public class BranchService {
     @Transactional
     public Branch assignManager(UUID branchId, UUID staffId) {
         Branch branch = require(branchId);
-        StaffSummary staff = peopleClient.confirmActiveStaff(staffId)
+        StaffSummary staff = peopleClient.confirmActiveStaff(TenantContext.require(), staffId)
                 .filter(StaffSummary::active)
                 .orElseThrow(() -> ApiException.ruleViolated(
                         "That person is not active staff of this gym."));
