@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The contracts other services consume: C5 branch, C6 configuration, C7 and C7a tenant. */
+/** The contracts other services consume: C5 branch, C6 configuration, C7, C7a and C18 tenant. */
 class InternalContractsTest extends IntegrationTestBase {
 
     @Autowired
@@ -133,6 +133,30 @@ class InternalContractsTest extends IntegrationTestBase {
     @DisplayName("C7a gives an unknown code the same answer as one that never existed")
     void unknownSlugIsNotFound() throws Exception {
         mockMvc.perform(get("/internal/v1/tenants/by-slug/no-such-gym-anywhere"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("C18 names the gym and its short code, and nothing more")
+    void identityIsNarrow() throws Exception {
+        String slug = "c18-" + UUID.randomUUID().toString().substring(0, 8);
+        Tenant gym = aGym(slug);
+
+        mockMvc.perform(get("/internal/v1/tenants/" + gym.getId() + "/identity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tenantId").value(gym.getId().toString()))
+                .andExpect(jsonPath("$.name").value("Gym"))
+                .andExpect(jsonPath("$.slug").value(slug))
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andExpect(jsonPath("$.phone").doesNotExist())
+                .andExpect(jsonPath("$.logoKey").doesNotExist())
+                .andExpect(jsonPath("$.status").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("C18 answers not-found for an unknown gym")
+    void identityOfUnknownGymIsNotFound() throws Exception {
+        mockMvc.perform(get("/internal/v1/tenants/" + UUID.randomUUID() + "/identity"))
                 .andExpect(status().isNotFound());
     }
 }
