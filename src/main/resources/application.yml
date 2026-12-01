@@ -73,6 +73,17 @@ virtue:
       jwks-uri: ${JWT_JWKS_URI:http://localhost:8083/internal/v1/.well-known/jwks.json}
       issuer: ${JWT_ISSUER:virtue-auth}
 
+  # Service tokens this service presents on internal calls (001 C21): obtained
+  # from Auth with client credentials and a private_key_jwt assertion. The key
+  # is base64 PKCS#8; its public half goes to Auth's AUTH_SERVICE_CLIENTS_DIR as
+  # organization.<key-id>.pem. Unset, the service starts and every call to
+  # People is refused.
+  service-credentials:
+    client-id: organization
+    key-id: ${SERVICE_KEY_ID:}
+    private-key: ${SERVICE_PRIVATE_KEY:}
+    token-uri: ${AUTH_TOKEN_URI:http://localhost:8083/internal/v1/oauth/token}
+
   # Operator surface: separate port, static credential, no operator accounts
   # (clarification C1). The port is never published outside a trusted network.
   operator:

@@ -20,8 +20,19 @@ row-level security policy.
 
 | Port | Serves | Authentication |
 |------|--------|----------------|
-| 8081 | `/api/v1` (staff) and `/internal/v1` (other services) | Staff session token, verified locally |
+| 8081 | `/api/v1` (staff), `/internal/v1/branches`, `/internal/v1/configuration` (C5, C6) | Staff session token, verified locally |
+| 8081 | `/internal/v1/tenants/**` (C7, C7a, C18) | Service token from Auth for `organization` with the contract's scope (001 C21), verified locally |
 | 9081 | `/operator/v1` — provisioning and suspension | Static operator credential |
+
+**Service tokens (001 C21).** The two kinds of token are never interchangeable: a
+session is refused on a tenant contract, a service token everywhere else. This
+service also *presents* one on its C4 call to People, obtained from Auth with
+client credentials and a `private_key_jwt` assertion signed by its own key
+(`client/ServiceCredentials.java`, Spring Security's client). Configure
+`SERVICE_KEY_ID`, `SERVICE_PRIVATE_KEY` (base64 PKCS#8, RSA 3072+) and
+`AUTH_TOKEN_URI`, and give Auth the public half as
+`AUTH_SERVICE_CLIENTS_DIR/organization.<key-id>.pem`. Without a key the service
+still starts; owner and manager assignment are refused, as if People were down.
 
 **The operator port must never be published.** It is a separate port precisely so
 that "not publicly exposed" is an infrastructure decision rather than a

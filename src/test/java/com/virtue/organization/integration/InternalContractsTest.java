@@ -108,11 +108,12 @@ class InternalContractsTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("C7 reports whether a gym may be signed in to, without a token")
-    void tenantStatusNeedsNoToken() throws Exception {
+    @DisplayName("C7 reports whether a gym may be signed in to")
+    void tenantStatusIsReported() throws Exception {
         Tenant gym = aGym("c7-" + UUID.randomUUID().toString().substring(0, 8));
 
-        mockMvc.perform(get("/internal/v1/tenants/" + gym.getId() + "/status"))
+        mockMvc.perform(get("/internal/v1/tenants/" + gym.getId() + "/status")
+                        .header("Authorization", TestTokens.serviceBearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.provisioningState").value("TENANT_CREATED"))
                 .andExpect(jsonPath("$.usable").value(false));
@@ -124,7 +125,8 @@ class InternalContractsTest extends IntegrationTestBase {
         String slug = "c7a-" + UUID.randomUUID().toString().substring(0, 8);
         Tenant gym = aGym(slug);
 
-        mockMvc.perform(get("/internal/v1/tenants/by-slug/" + slug.toUpperCase()))
+        mockMvc.perform(get("/internal/v1/tenants/by-slug/" + slug.toUpperCase())
+                        .header("Authorization", TestTokens.serviceBearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tenantId").value(gym.getId().toString()));
     }
@@ -132,7 +134,8 @@ class InternalContractsTest extends IntegrationTestBase {
     @Test
     @DisplayName("C7a gives an unknown code the same answer as one that never existed")
     void unknownSlugIsNotFound() throws Exception {
-        mockMvc.perform(get("/internal/v1/tenants/by-slug/no-such-gym-anywhere"))
+        mockMvc.perform(get("/internal/v1/tenants/by-slug/no-such-gym-anywhere")
+                        .header("Authorization", TestTokens.serviceBearer()))
                 .andExpect(status().isNotFound());
     }
 
@@ -142,7 +145,8 @@ class InternalContractsTest extends IntegrationTestBase {
         String slug = "c18-" + UUID.randomUUID().toString().substring(0, 8);
         Tenant gym = aGym(slug);
 
-        mockMvc.perform(get("/internal/v1/tenants/" + gym.getId() + "/identity"))
+        mockMvc.perform(get("/internal/v1/tenants/" + gym.getId() + "/identity")
+                        .header("Authorization", TestTokens.serviceBearer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tenantId").value(gym.getId().toString()))
                 .andExpect(jsonPath("$.name").value("Gym"))
@@ -156,7 +160,8 @@ class InternalContractsTest extends IntegrationTestBase {
     @Test
     @DisplayName("C18 answers not-found for an unknown gym")
     void identityOfUnknownGymIsNotFound() throws Exception {
-        mockMvc.perform(get("/internal/v1/tenants/" + UUID.randomUUID() + "/identity"))
+        mockMvc.perform(get("/internal/v1/tenants/" + UUID.randomUUID() + "/identity")
+                        .header("Authorization", TestTokens.serviceBearer()))
                 .andExpect(status().isNotFound());
     }
 }

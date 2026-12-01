@@ -12,6 +12,7 @@ import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -68,8 +69,38 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * The tenant contracts Auth calls before any session exists (C7, C7a, C18),
+     * each verified as a service token from Auth (001 C21).
+     *
+     * <p>Its own decoder, not a bean: Boot's resource server takes the single
+     * {@link JwtDecoder} bean as the session decoder. Authorities come from the
+     * token's {@code scope}, prefixed {@code SCOPE_} by Spring's default converter.
+     */
     @Bean
     @Order(2)
+    public SecurityFilterChain internalTenantFilterChain(HttpSecurity http) throws Exception {
+        NimbusJwtDecoder serviceTokens = decoder();
+        serviceTokens.setJwtValidator(ServiceTokenValidators.serviceToken(jwtProperties.issuer()));
+        return http
+                .securityMatcher("/internal/v1/tenants/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/*/status")
+                                .hasAuthority("SCOPE_organization:tenant-status")
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/by-slug/*")
+                                .hasAuthority("SCOPE_organization:tenant-by-slug")
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/*/identity")
+                                .hasAuthority("SCOPE_organization:tenant-identity")
+                        .anyRequest().denyAll())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
+                .build();
+    }
+
+    @Bean
+    @Order(3)
     public SecurityFilterChain applicationFilterChain(HttpSecurity http,
             TenantAuthenticationFilter tenantFilter) throws Exception {
         return http
@@ -85,11 +116,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/operator/**").denyAll()
                         .requestMatchers("/actuator/health/**").permitAll()
-                        // Auth calls these while establishing a session, so no
-                        // token exists yet to present. They expose only whether
-                        // a gym exists and may be signed in to, and are reachable
-                        // on the private network only.
-                        .requestMatchers("/internal/v1/tenants/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter())))
@@ -104,9 +130,16 @@ public class SecurityConfig {
     /** Verified locally, never by calling Auth, so an Auth outage cannot stop this service. */
     @Bean
     public JwtDecoder jwtDecoder() throws Exception {
+        NimbusJwtDecoder sessions = decoder();
+        sessions.setJwtValidator(ServiceTokenValidators.session());
+        return sessions;
+    }
+
+    /** RS256 against Auth's key set, or the configured key in tests; validators are the caller's. */
+    private NimbusJwtDecoder decoder() throws Exception {
         String jwksUri = jwtProperties.jwksUri();
         if (jwksUri != null && !jwksUri.isBlank()) {
-            return NimbusJwtDecoder.withJwkSetUri(jwksUri).build();
+            return NimbusJwtDecoder.withJwkSetUri(jwksUri).validateType(false).build();
         }
         String publicKey = jwtProperties.publicKey();
         if (publicKey == null || publicKey.isBlank()) {
@@ -121,7 +154,7 @@ public class SecurityConfig {
                 .replaceAll("\s", ""));
         RSAPublicKey key = (RSAPublicKey) KeyFactory.getInstance("RSA")
                 .generatePublic(new X509EncodedKeySpec(decoded));
-        return NimbusJwtDecoder.withPublicKey(key).build();
+        return NimbusJwtDecoder.withPublicKey(key).validateType(false).build();
     }
 
     private JwtAuthenticationConverter authenticationConverter() {
