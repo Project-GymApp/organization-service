@@ -8,6 +8,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** The authority for a gym's existence across Virtue; no other service stores one. */
@@ -109,20 +111,29 @@ public class Tenant {
         touch();
     }
 
-    public void updateIdentity(String name, String logoKey, String email, String phone) {
-        if (name != null) {
+    /** @return the names of the fields that changed - never their values (spec FR-094) */
+    public List<String> updateIdentity(String name, String logoKey, String email, String phone) {
+        List<String> changed = new ArrayList<>();
+        if (name != null && !name.equals(this.name)) {
             this.name = name;
+            changed.add("name");
         }
-        if (logoKey != null) {
+        if (logoKey != null && !logoKey.equals(this.logoKey)) {
             this.logoKey = logoKey;
+            changed.add("logoKey");
         }
-        if (email != null) {
+        if (email != null && !email.equals(this.email)) {
             this.email = email;
+            changed.add("email");
         }
-        if (phone != null) {
+        if (phone != null && !phone.equals(this.phone)) {
             this.phone = phone;
+            changed.add("phone");
         }
-        touch();
+        if (!changed.isEmpty()) {
+            touch();
+        }
+        return changed;
     }
 
     public boolean isUsable() {

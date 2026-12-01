@@ -48,8 +48,10 @@ public class BranchService {
         if (name != null && branches.existsByNameIgnoringCaseExcluding(name, branchId)) {
             throw nameTaken();
         }
-        branch.update(name, address, city, email, phone, capacity);
-        publish("organization.branch.updated", branch, Map.of());
+        List<String> changed = branch.update(name, address, city, email, phone, capacity);
+        if (!changed.isEmpty()) {
+            publish("organization.branch.updated", branch, Map.of("changedFields", changed));
+        }
         return branch;
     }
 
@@ -69,7 +71,7 @@ public class BranchService {
     public Branch reactivate(UUID branchId) {
         Branch branch = require(branchId);
         branch.reactivate();
-        publish("organization.branch.updated", branch, Map.of());
+        publish("organization.branch.updated", branch, Map.of("changedFields", List.of("status")));
         return branch;
     }
 
@@ -81,7 +83,7 @@ public class BranchService {
                 .orElseThrow(() -> ApiException.ruleViolated(
                         "That person is not active staff of this gym."));
         branch.assignManager(staff.staffId());
-        publish("organization.branch.updated", branch, Map.of());
+        publish("organization.branch.updated", branch, Map.of("changedFields", List.of("manager")));
         return branch;
     }
 
@@ -108,6 +110,6 @@ public class BranchService {
     private void publish(String eventType, Branch branch, Map<String, Object> extra) {
         Map<String, Object> payload = new java.util.HashMap<>(extra);
         payload.put("branchId", branch.getId().toString());
-        outbox.append(DomainEvent.staffAction(eventType, branch.getTenantId(), null, payload));
+        outbox.append(DomainEvent.performed(eventType, branch.getTenantId(), payload));
     }
 }

@@ -35,8 +35,8 @@ public class ConfigurationService {
                 branding, preferences);
         configuration.update(currency, timezone, enrollmentFee, branding, preferences);
         if (!changed.isEmpty()) {
-            outbox.append(DomainEvent.staffAction("organization.configuration.changed",
-                    TenantContext.require(), null, Map.of("changedFields", changed)));
+            outbox.append(DomainEvent.performed("organization.configuration.changed",
+                    TenantContext.require(), Map.of("changedFields", changed)));
         }
         return configuration;
     }

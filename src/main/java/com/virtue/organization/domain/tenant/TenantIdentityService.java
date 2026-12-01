@@ -4,6 +4,7 @@ import com.virtue.organization.api.error.ApiException;
 import com.virtue.organization.events.DomainEvent;
 import com.virtue.organization.events.OutboxWriter;
 import com.virtue.organization.security.TenantContext;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,9 +35,11 @@ public class TenantIdentityService {
     @Transactional
     public Tenant update(String name, String logoKey, String email, String phone) {
         Tenant tenant = require();
-        tenant.updateIdentity(name, logoKey, email, phone);
-        outbox.append(DomainEvent.staffAction("organization.tenant.updated",
-                tenant.getId(), null, Map.of("tenantId", tenant.getId().toString())));
+        List<String> changed = tenant.updateIdentity(name, logoKey, email, phone);
+        if (!changed.isEmpty()) {
+            outbox.append(DomainEvent.performed("organization.tenant.updated", tenant.getId(),
+                    Map.of("tenantId", tenant.getId().toString(), "changedFields", changed)));
+        }
         return tenant;
     }
 
