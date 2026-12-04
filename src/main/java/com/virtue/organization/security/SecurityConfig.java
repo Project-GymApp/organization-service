@@ -21,6 +21,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -96,6 +97,31 @@ public class SecurityConfig {
                                 .hasAuthority("SCOPE_organization:tenant-identity")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
+                .build();
+    }
+
+    /**
+     * C23 (009): every branch of a gym, for Reporting. A service token naming the
+     * gym in {@code X-Virtue-Tenant-Id}; C5 ({@code /internal/v1/branches/{id}})
+     * keeps the staff session and is not matched here.
+     */
+    @Bean
+    @Order(2)
+    public SecurityFilterChain internalBranchListFilterChain(HttpSecurity http) throws Exception {
+        NimbusJwtDecoder serviceTokens = decoder();
+        serviceTokens.setJwtValidator(ServiceTokenValidators.serviceToken(jwtProperties.issuer()));
+        return http
+                .securityMatcher(request -> "GET".equals(request.getMethod())
+                        && "/internal/v1/branches".equals(request.getRequestURI()))
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest()
+                        .hasAuthority("SCOPE_organization:branches-list"))
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
+                // After authorization, so a caller without a token is told 401
+                // rather than which header it forgot.
+                .addFilterAfter(new InternalTenantHeaderFilter(), AuthorizationFilter.class)
                 .build();
     }
 

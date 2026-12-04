@@ -3,6 +3,7 @@ package com.virtue.organization.contract;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import com.virtue.organization.security.InternalTenantHeaderFilter;
 import com.virtue.organization.support.IntegrationTestBase;
 import com.virtue.organization.support.TestTokens;
 import java.util.UUID;
@@ -17,7 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * 001 contract C21, "Contract tests": C7, C7a and C18 answer only a service token
  * for this service carrying that contract's scope; no service token stands in for
- * a staff session (spec FR-090, FR-092).
+ * a staff session (spec FR-090, FR-092). C23 (009) likewise.
  */
 class ServiceTokenContractTest extends IntegrationTestBase {
 
@@ -26,7 +27,7 @@ class ServiceTokenContractTest extends IntegrationTestBase {
     @Autowired
     private MockMvc mockMvc;
 
-    record Contract(String name, String path, String scope, String otherScope) {
+    record Contract(String name, String path, String scope, String otherScope, int answer) {
 
         @Override
         public String toString() {
@@ -37,15 +38,19 @@ class ServiceTokenContractTest extends IntegrationTestBase {
     static Stream<Contract> contracts() {
         return Stream.of(
                 new Contract("C7", "/internal/v1/tenants/" + TENANT + "/status",
-                        "organization:tenant-status", "organization:tenant-identity"),
+                        "organization:tenant-status", "organization:tenant-identity", 404),
                 new Contract("C7a", "/internal/v1/tenants/by-slug/no-such-gym",
-                        "organization:tenant-by-slug", "organization:tenant-status"),
+                        "organization:tenant-by-slug", "organization:tenant-status", 404),
                 new Contract("C18", "/internal/v1/tenants/" + TENANT + "/identity",
-                        "organization:tenant-identity", "organization:tenant-by-slug"));
+                        "organization:tenant-identity", "organization:tenant-by-slug", 404),
+                // C23 (009): an unknown gym simply has no branches.
+                new Contract("C23", "/internal/v1/branches",
+                        "organization:branches-list", "organization:tenant-identity", 200));
     }
 
     private int status(String path, String token) throws Exception {
-        var request = get(path);
+        // Harmless on C7, C7a and C18, which name their tenant in the path.
+        var request = get(path).header(InternalTenantHeaderFilter.TENANT_HEADER, TENANT.toString());
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
         }
@@ -77,7 +82,7 @@ class ServiceTokenContractTest extends IntegrationTestBase {
         // Unknown gym: the contract's own answer, not a refusal.
         assertThat(status(contract.path(),
                 TestTokens.forService("organization", 300, contract.scope())))
-                .as("right token").isEqualTo(404);
+                .as("right token").isEqualTo(contract.answer());
     }
 
     @ParameterizedTest

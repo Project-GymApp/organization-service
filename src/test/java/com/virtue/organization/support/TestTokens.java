@@ -52,7 +52,7 @@ public final class TestTokens {
 
     /** Every scope this service's internal contracts require (001 C21). */
     public static final String[] ALL_SCOPES = {"organization:tenant-status",
-            "organization:tenant-by-slug", "organization:tenant-identity"};
+            "organization:tenant-by-slug", "organization:tenant-identity", "organization:branches-list"};
 
     /** A service token for this service carrying every scope, as {@code Bearer ...}. */
     public static String serviceBearer() {

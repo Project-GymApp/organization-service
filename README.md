@@ -22,6 +22,7 @@ row-level security policy.
 |------|--------|----------------|
 | 8081 | `/api/v1` (staff), `/internal/v1/branches`, `/internal/v1/configuration` (C5, C6) | Staff session token, verified locally |
 | 8081 | `/internal/v1/tenants/**` (C7, C7a, C18) | Service token from Auth for `organization` with the contract's scope (001 C21), verified locally |
+| 8081 | `GET /internal/v1/branches` (C23, 009: every branch, by name, for Reporting) | Service token with `organization:branches-list` and `X-Virtue-Tenant-Id` |
 | 9081 | `/operator/v1` — provisioning and suspension | Static operator credential |
 
 **Service tokens (001 C21).** The two kinds of token are never interchangeable: a
