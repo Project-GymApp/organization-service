@@ -56,6 +56,9 @@ public class ServiceCredentials {
     /** C21's table, this service's row: audience and the scopes it is granted there. */
     private static final String PEOPLE = "people";
     private static final String PEOPLE_SCOPE = "people:staff-active";
+    /** C10 (010): what a gym's subscription says, asked before a gym is completed. */
+    private static final String SUBSCRIPTION = "platform-subscription";
+    private static final String SUBSCRIPTION_SCOPE = "subscription:entitlements";
 
     private final String clientId;
     private final OAuth2AuthorizedClientManager manager;
@@ -80,6 +83,14 @@ public class ServiceCredentials {
                 .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
                 .clientAuthenticationMethod(ClientAuthenticationMethod.PRIVATE_KEY_JWT)
                 .scope(PEOPLE_SCOPE)
+                .tokenUri(tokenUri)
+                .build();
+
+        ClientRegistration subscription = ClientRegistration.withRegistrationId(SUBSCRIPTION)
+                .clientId(clientId)
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .clientAuthenticationMethod(ClientAuthenticationMethod.PRIVATE_KEY_JWT)
+                .scope(SUBSCRIPTION_SCOPE)
                 .tokenUri(tokenUri)
                 .build();
 
@@ -108,7 +119,7 @@ public class ServiceCredentials {
         provider.setAccessTokenResponseClient(tokens);
 
         InMemoryClientRegistrationRepository registrations =
-                new InMemoryClientRegistrationRepository(people);
+                new InMemoryClientRegistrationRepository(people, subscription);
         AuthorizedClientServiceOAuth2AuthorizedClientManager manager =
                 new AuthorizedClientServiceOAuth2AuthorizedClientManager(registrations,
                         new InMemoryOAuth2AuthorizedClientService(registrations));
@@ -123,13 +134,22 @@ public class ServiceCredentials {
      *     unreachable, or Auth refused this service
      */
     public String forPeople() {
+        return token(PEOPLE);
+    }
+
+    /** A bearer token for Platform Subscription's C10. Same failure rules as {@link #forPeople()}. */
+    public String forSubscription() {
+        return token(SUBSCRIPTION);
+    }
+
+    private String token(String registrationId) {
         if (manager == null) {
             throw new IllegalStateException("No service key configured");
         }
         // One fixed principal: the token is this service's, not the staff
         // member's whose request happens to need it.
         OAuth2AuthorizedClient client = manager.authorize(OAuth2AuthorizeRequest
-                .withClientRegistrationId(PEOPLE).principal(clientId).build());
+                .withClientRegistrationId(registrationId).principal(clientId).build());
         if (client == null) {
             throw new IllegalStateException("Auth issued no token");
         }

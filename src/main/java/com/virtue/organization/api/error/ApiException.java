@@ -35,6 +35,12 @@ public class ApiException extends RuntimeException {
                 "Business rule violated", detail);
     }
 
+    /** No gym is completed without an active subscription, by any route (010 FR-019). */
+    public static ApiException subscriptionMissing() {
+        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.SUBSCRIPTION_MISSING,
+                "Subscription missing", "The gym has no active subscription.");
+    }
+
     public static ApiException dependencyUnavailable(String detail) {
         return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorTypes.DEPENDENCY_UNAVAILABLE,
                 "Dependency unavailable", detail);

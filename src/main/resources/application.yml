@@ -65,6 +65,11 @@ management:
         enabled: true
 
 virtue:
+  clients:
+    subscription:
+      base-url: ${SUBSCRIPTION_BASE_URL:http://platform-subscription-service:8089}
+      timeout: 2s
+
   # Token verification only. This service never issues a token and never calls
   # Auth to authorize a request (001 FR-223). Keys come from Auth's published
   # JWKS (C13), fetched and cached; every token is verified here, RS256 only.

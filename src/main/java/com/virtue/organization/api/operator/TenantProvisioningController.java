@@ -2,6 +2,7 @@ package com.virtue.organization.api.operator;
 
 import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.Tenant;
+import com.virtue.organization.domain.tenant.TenantCompletionService;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -24,9 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class TenantProvisioningController {
 
     private final TenantProvisioningService provisioning;
+    private final TenantCompletionService completion;
 
-    public TenantProvisioningController(TenantProvisioningService provisioning) {
+    public TenantProvisioningController(TenantProvisioningService provisioning,
+            TenantCompletionService completion) {
         this.provisioning = provisioning;
+        this.completion = completion;
     }
 
     @PostMapping
@@ -44,11 +48,6 @@ public class TenantProvisioningController {
         return TenantProvisioningResponse.of(provisioning.get(tenantId));
     }
 
-    @PostMapping("/{tenantId}/subscription")
-    public TenantProvisioningResponse markSubscribed(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(provisioning.markSubscribed(tenantId));
-    }
-
     @PutMapping("/{tenantId}/owner")
     public TenantProvisioningResponse assignOwner(@PathVariable UUID tenantId,
             @Valid @RequestBody AssignOwnerRequest request) {
@@ -57,7 +56,7 @@ public class TenantProvisioningController {
 
     @PostMapping("/{tenantId}/complete")
     public TenantProvisioningResponse complete(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(provisioning.complete(tenantId));
+        return TenantProvisioningResponse.of(completion.complete(tenantId));
     }
 
     @PostMapping("/{tenantId}/suspend")

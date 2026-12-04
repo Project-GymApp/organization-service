@@ -74,22 +74,6 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
 
-  /operator/v1/tenants/{tenantId}/subscription:
-    post:
-      summary: Mark the subscription attached
-      description: Idempotent. Repeating it is harmless.
-      parameters:
-        - $ref: "#/components/parameters/TenantId"
-      responses:
-        "200":
-          description: Advanced to SUBSCRIBED
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TenantProvisioningResponse"
-        "404":
-          $ref: "#/components/responses/Problem"
-
   /operator/v1/tenants/{tenantId}/owner:
     put:
       summary: Record the gym's owner
@@ -131,8 +115,9 @@ paths:
     post:
       summary: Finish provisioning
       description: |
-        Makes the tenant usable. Refused while it has no owner — and therefore
-        unreachable until People exists.
+        Makes the tenant usable. Refused while it has no owner, and refused
+        (422, subscription-missing) unless Platform Subscription reports an
+        ACTIVE subscription: no gym is completed without one, by any route.
       parameters:
         - $ref: "#/components/parameters/TenantId"
       responses:
@@ -143,7 +128,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/TenantProvisioningResponse"
         "422":
-          description: No owner has been assigned
+          description: No owner has been assigned, or no active subscription
           content:
             application/problem+json:
               schema:

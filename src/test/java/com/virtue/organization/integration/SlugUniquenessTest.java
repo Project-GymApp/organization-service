@@ -28,7 +28,7 @@ class SlugUniquenessTest extends IntegrationTestBase {
     @DisplayName("a code held by a completed gym is refused")
     void takenCodeIsRefused() {
         Tenant first = provision("taken-code");
-        provisioning.markSubscribed(first.getId());
+        advance(first.getId());
 
         assertThatThrownBy(() -> provision("taken-code"))
                 .isInstanceOf(ApiException.class)
@@ -41,7 +41,7 @@ class SlugUniquenessTest extends IntegrationTestBase {
     @DisplayName("codes differing only in case are the same code")
     void comparisonIgnoresCase() {
         Tenant first = provision("CaseCode");
-        provisioning.markSubscribed(first.getId());
+        advance(first.getId());
 
         assertThatThrownBy(() -> provision("casecode"))
                 .isInstanceOf(ApiException.class);

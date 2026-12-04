@@ -88,7 +88,6 @@ class OperatorContractTest extends IntegrationTestBase {
         assertThat(paths.keySet()).containsExactlyInAnyOrder(
                 "/operator/v1/tenants",
                 "/operator/v1/tenants/{tenantId}",
-                "/operator/v1/tenants/{tenantId}/subscription",
                 "/operator/v1/tenants/{tenantId}/owner",
                 "/operator/v1/tenants/{tenantId}/complete",
                 "/operator/v1/tenants/{tenantId}/suspend",
@@ -101,9 +100,7 @@ class OperatorContractTest extends IntegrationTestBase {
         String slug = shortSlug("conflict");
         String firstId = json.readTree(provision(slug).body()).get("tenantId").asString();
 
-        send(HttpRequest.newBuilder(URI.create(BASE + "/" + firstId + "/subscription"))
-                .header("X-Operator-Credential", OPERATOR_CREDENTIAL)
-                .POST(HttpRequest.BodyPublishers.noBody()));
+        advance(java.util.UUID.fromString(firstId));
 
         HttpResponse<String> conflict = provision(slug);
 

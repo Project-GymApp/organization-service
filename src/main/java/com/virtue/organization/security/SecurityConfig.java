@@ -84,11 +84,22 @@ public class SecurityConfig {
         NimbusJwtDecoder serviceTokens = decoder();
         serviceTokens.setJwtValidator(ServiceTokenValidators.serviceToken(jwtProperties.issuer()));
         return http
-                .securityMatcher("/internal/v1/tenants/**")
+                .securityMatcher("/internal/v1/tenants", "/internal/v1/tenants/**")
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // C30 first: "slug-check/status" must not be read as a gym's status.
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/slug-check/*")
+                                .hasAuthority("SCOPE_organization:slug-check")
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/tenants")
+                                .hasAuthority("SCOPE_organization:tenant-provision")
+                        .requestMatchers(HttpMethod.POST, "/internal/v1/tenants/*/complete")
+                                .hasAuthority("SCOPE_organization:tenant-complete")
+                        .requestMatchers(HttpMethod.PUT, "/internal/v1/tenants/*/suspensions/*")
+                                .hasAuthority("SCOPE_organization:tenant-suspension")
+                        .requestMatchers(HttpMethod.DELETE, "/internal/v1/tenants/*/suspensions/*")
+                                .hasAuthority("SCOPE_organization:tenant-suspension")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/*/status")
                                 .hasAuthority("SCOPE_organization:tenant-status")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/by-slug/*")

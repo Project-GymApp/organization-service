@@ -44,6 +44,10 @@ public class Tenant {
     @Column(name = "owner_user_id")
     private UUID ownerUserId;
 
+    /** The sign-up that created this gym, when one did (C27 idempotency). */
+    @Column(name = "provision_key")
+    private String provisionKey;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -67,6 +71,12 @@ public class Tenant {
         return tenant;
     }
 
+    public static Tenant provision(Slug slug, String name, String email, String phone, String provisionKey) {
+        Tenant tenant = provision(slug, name, email, phone);
+        tenant.provisionKey = provisionKey;
+        return tenant;
+    }
+
     /** Confirmation happens in the caller and is never repeated, so history stays fixed. */
     public void assignOwner(UUID userId) {
         this.ownerUserId = userId;
@@ -75,13 +85,6 @@ public class Tenant {
             this.provisioningState = ProvisioningState.OWNER_ASSIGNED;
         }
         touch();
-    }
-
-    public void markSubscribed() {
-        if (provisioningState == ProvisioningState.TENANT_CREATED) {
-            this.provisioningState = ProvisioningState.SUBSCRIBED;
-            touch();
-        }
     }
 
     /** The database enforces this too; refusing here gives a clearer failure. */
@@ -178,6 +181,10 @@ public class Tenant {
 
     public UUID getOwnerUserId() {
         return ownerUserId;
+    }
+
+    public String getProvisionKey() {
+        return provisionKey;
     }
 
     public Instant getCreatedAt() {

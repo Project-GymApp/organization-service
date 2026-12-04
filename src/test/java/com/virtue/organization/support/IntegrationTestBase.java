@@ -40,6 +40,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@org.springframework.context.annotation.Import(Stubs.class)
 public abstract class IntegrationTestBase {
 
     public static final String APP_ROLE = "virtue_organization_app";
@@ -103,6 +104,17 @@ public abstract class IntegrationTestBase {
 
         registry.add("virtue.operator.port", () -> String.valueOf(OPERATOR_PORT));
         registry.add("management.server.port", () -> String.valueOf(MANAGEMENT_PORT));
+    }
+
+    /** Moves a gym past its first step, as the removed operator "subscription" step used to. */
+    public static void advance(java.util.UUID tenantId) {
+        try (Connection c = ownerConnection(); var st = c.prepareStatement(
+                "UPDATE tenants SET provisioning_state = 'OWNER_ASSIGNED', owner_user_id = gen_random_uuid() WHERE id = ?")) {
+            st.setObject(1, tenantId);
+            st.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** A connection as the restricted application role, for direct-datastore tests. */

@@ -24,7 +24,7 @@ class SchemaAuditTest extends IntegrationTestBase {
     private static final List<String> TENANT_SCOPED = List.of("branches", "configurations");
 
     /** Deliberately unscoped, each for a documented reason (data-model.md). */
-    private static final List<String> DELIBERATELY_UNSCOPED = List.of("tenants", "outbox");
+    private static final List<String> DELIBERATELY_UNSCOPED = List.of("tenants", "tenant_suspensions", "outbox");
 
     @Test
     @DisplayName("every tenant-scoped table has row-level security enabled AND forced")

@@ -13,6 +13,7 @@ public final class ErrorTypes {
     public static final URI SLUG_TAKEN = URI.create(BASE + "slug-taken");
     public static final URI BRANCH_NAME_TAKEN = URI.create(BASE + "branch-name-taken");
     public static final URI RULE_VIOLATED = URI.create(BASE + "rule-violated");
+    public static final URI SUBSCRIPTION_MISSING = URI.create(BASE + "subscription-missing");
     public static final URI FORBIDDEN = URI.create(BASE + "forbidden");
     public static final URI NO_TENANT_CONTEXT = URI.create(BASE + "no-tenant-context");
     public static final URI DEPENDENCY_UNAVAILABLE = URI.create(BASE + "dependency-unavailable");

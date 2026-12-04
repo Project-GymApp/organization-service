@@ -101,22 +101,9 @@ class ProvisioningTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("the subscription step is idempotent")
-    void subscriptionStepIsIdempotent() {
-        Tenant tenant = provision("gamma-gym");
-
-        provisioning.markSubscribed(tenant.getId());
-        provisioning.markSubscribed(tenant.getId());
-
-        assertThat(provisioning.get(tenant.getId()).getProvisioningState())
-                .isEqualTo(ProvisioningState.SUBSCRIBED);
-    }
-
-    @Test
     @DisplayName("completion is refused while the gym has no owner")
     void completionRequiresAnOwner() {
         Tenant tenant = provision("delta-gym");
-        provisioning.markSubscribed(tenant.getId());
 
         assertThatThrownBy(() -> provisioning.complete(tenant.getId()))
                 .isInstanceOf(ApiException.class)

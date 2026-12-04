@@ -32,15 +32,17 @@ public class TenantProvisioningService {
     private final PeopleClient peopleClient;
     private final OutboxWriter outbox;
     private final TenantScope tenantScope;
+    private final TenantSuspensionRepository suspensions;
 
     public TenantProvisioningService(TenantRepository tenants,
             ConfigurationRepository configurations, PeopleClient peopleClient, OutboxWriter outbox,
-            TenantScope tenantScope) {
+            TenantScope tenantScope, TenantSuspensionRepository suspensions) {
         this.tenants = tenants;
         this.configurations = configurations;
         this.peopleClient = peopleClient;
         this.outbox = outbox;
         this.tenantScope = tenantScope;
+        this.suspensions = suspensions;
     }
 
     @Transactional
@@ -62,11 +64,39 @@ public class TenantProvisioningService {
         return tenant;
     }
 
+    /** A gym created for a sign-up: the create (C27) replays on its own key and is refused for any other. */
+    public record Provisioned(Tenant tenant, boolean created) {
+    }
+
     @Transactional
-    public Tenant markSubscribed(UUID tenantId) {
-        Tenant tenant = require(tenantId);
-        tenant.markSubscribed();
-        return tenant;
+    public Provisioned provisionForSignup(String key, Slug slug, String name, String currency,
+            String timezone, BigDecimal enrollmentFee) {
+        Optional<Tenant> existing = tenants.findBySlugIgnoringCase(slug.value());
+        if (existing.isPresent()) {
+            if (key.equals(existing.get().getProvisionKey())) {
+                return new Provisioned(existing.get(), false);
+            }
+            throw slugTaken();
+        }
+        Tenant tenant = Tenant.provision(slug, name, null, null, key);
+        try {
+            tenants.saveAndFlush(tenant);
+        } catch (DataIntegrityViolationException e) {
+            throw slugTaken();
+        }
+        tenantScope.adopt(tenant.getId());
+        configurations.save(Configuration.create(tenant.getId(), currency, timezone, enrollmentFee));
+        return new Provisioned(tenant, true);
+    }
+
+    /** C30: Organization's own rules, one answer, nothing about any gym. */
+    @Transactional(readOnly = true)
+    public boolean slugUsable(String candidate) {
+        try {
+            return !tenants.existsBySlugIgnoringCase(new Slug(candidate).value());
+        } catch (ApiException invalid) {
+            return false;
+        }
     }
 
     @Transactional
@@ -78,6 +108,16 @@ public class TenantProvisioningService {
                         "That person is not active staff of this gym."));
         tenant.assignOwner(staff.userId());
         return tenant;
+    }
+
+    /** C28's write: the owner is already confirmed with People and the subscription with C10. */
+    @Transactional
+    public Tenant completeWithOwner(UUID tenantId, UUID ownerUserId) {
+        Tenant tenant = require(tenantId);
+        if (tenant.getProvisioningState() != ProvisioningState.COMPLETE) {
+            tenant.assignOwner(ownerUserId);
+        }
+        return complete(tenantId);
     }
 
     @Transactional
@@ -93,21 +133,49 @@ public class TenantProvisioningService {
         return tenant;
     }
 
+    /** The operator's suspension: cause OPERATOR. */
     @Transactional
     public Tenant suspend(UUID tenantId) {
-        Tenant tenant = require(tenantId);
-        tenant.suspend();
-        outbox.append(DomainEvent.systemAction("organization.tenant.suspended",
-                tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
-        return tenant;
+        return openCause(tenantId, SuspensionCause.OPERATOR);
     }
 
     @Transactional
     public Tenant reactivate(UUID tenantId) {
+        return closeCause(tenantId, SuspensionCause.OPERATOR);
+    }
+
+    /**
+     * Opens a cause. The gym becomes SUSPENDED, and the event is published, only
+     * when it was not already: a second cause on a suspended gym changes nothing
+     * anyone downstream can see.
+     */
+    @Transactional
+    public Tenant openCause(UUID tenantId, SuspensionCause cause) {
         Tenant tenant = require(tenantId);
-        tenant.reactivate();
-        outbox.append(DomainEvent.systemAction("organization.tenant.reactivated",
-                tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
+        if (suspensions.findOpen(tenantId, cause).isEmpty()) {
+            suspensions.saveAndFlush(TenantSuspension.open(tenantId, cause));
+        }
+        if (tenant.getStatus() != TenantStatus.SUSPENDED) {
+            tenant.suspend();
+            outbox.append(DomainEvent.systemAction("organization.tenant.suspended",
+                    tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
+        }
+        return tenant;
+    }
+
+    /** Closes a cause (a record, not a delete). The gym returns to active only when none remains open. */
+    @Transactional
+    public Tenant closeCause(UUID tenantId, SuspensionCause cause) {
+        Tenant tenant = require(tenantId);
+        suspensions.findOpen(tenantId, cause).ifPresent(open -> {
+            open.close();
+            suspensions.saveAndFlush(open);
+        });
+        if (tenant.getStatus() == TenantStatus.SUSPENDED && suspensions.countOpen(tenantId) == 0) {
+            tenant.reactivate();
+            outbox.append(DomainEvent.systemAction("organization.tenant.reactivated",
+                    tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
+        }
         return tenant;
     }
 
