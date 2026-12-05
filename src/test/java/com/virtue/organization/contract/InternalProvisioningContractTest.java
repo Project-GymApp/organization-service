@@ -27,8 +27,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * C27-C30 (010): the service-token forms of the operator's provisioning steps.
- * C21's five cases on each, then what each does.
+ * The service-token forms of the operator's provisioning steps: the service-token
+ * refusals on each, then what each does.
  */
 class InternalProvisioningContractTest extends IntegrationTestBase {
 

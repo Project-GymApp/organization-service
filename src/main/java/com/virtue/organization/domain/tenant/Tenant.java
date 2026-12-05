@@ -44,7 +44,7 @@ public class Tenant {
     @Column(name = "owner_user_id")
     private UUID ownerUserId;
 
-    /** The sign-up that created this gym, when one did (C27 idempotency). */
+    /** The sign-up that created this gym, when one did: a repeated create on it replays. */
     @Column(name = "provision_key")
     private String provisionKey;
 
@@ -114,7 +114,7 @@ public class Tenant {
         touch();
     }
 
-    /** @return the names of the fields that changed - never their values (spec FR-094) */
+    /** @return the names of the fields that changed - never their values */
     public List<String> updateIdentity(String name, String logoKey, String email, String phone) {
         List<String> changed = new ArrayList<>();
         if (name != null && !name.equals(this.name)) {

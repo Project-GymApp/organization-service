@@ -16,9 +16,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Contract C5 (one branch, staff session): callers reject their own write when the
- * branch is not active. Contract C23 (009, every branch, service token): Reporting's
- * branch names and the branches report.
+ * One branch, on a staff session: callers reject their own write when the branch
+ * is not active. Every branch, on a service token: Reporting's branch names and
+ * the branches report.
  */
 @RestController
 @RequestMapping("/internal/v1/branches")
@@ -40,7 +40,7 @@ public class InternalBranchController {
     }
 
     /**
-     * C23 - every branch of the gym, open and closed, by name. The cursor is an
+     * Every branch of the gym, open and closed, by name. The cursor is an
      * offset: a gym has tens of branches and a report reads them, never edits them.
      */
     @GetMapping

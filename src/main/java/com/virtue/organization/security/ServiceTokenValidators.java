@@ -15,7 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 
 /**
  * What makes a token a service token for this service, and what makes one a staff
- * session (001 contract C21, "Verifying it"). The two are never interchangeable.
+ * session. The two are never interchangeable.
  */
 public final class ServiceTokenValidators {
 
@@ -27,7 +27,7 @@ public final class ServiceTokenValidators {
     private ServiceTokenValidators() {
     }
 
-    /** Steps 2-4: typ, issuer, token_use, audience, expiry with 30 s of skew. */
+    /** typ, issuer, token_use, audience, expiry with 30 s of skew. */
     public static OAuth2TokenValidator<Jwt> serviceToken(String issuer) {
         JwtTypeValidator type = new JwtTypeValidator("svc+jwt");
         type.setAllowEmpty(false);

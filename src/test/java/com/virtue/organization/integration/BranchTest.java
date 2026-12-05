@@ -112,8 +112,8 @@ class BranchTest extends IntegrationTestBase {
         UUID tenant = aGym();
         Branch branch = as(tenant, () -> branches.open("Sede Este", null, null, null, null, null));
 
-        // People does not exist yet, so any call to it would fail. Deactivation
-        // must not make one.
+        // People is not reachable here, so any call to it would fail.
+        // Deactivation must not make one.
         Branch deactivated = as(tenant, () -> branches.deactivate(branch.getId()));
 
         assertThat(deactivated.getStatus()).isEqualTo(BranchStatus.INACTIVE);

@@ -20,26 +20,23 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 /**
- * The suite spec FR-045 and SC-001 require: authenticated as gym A, attempt every
+ * Authenticated as gym A, attempt every
  * operation this service offers against gym B's identifiers, and require every
  * attempt to fail.
  *
  * <h2>It grows with the surface</h2>
- * Each story phase appends its own operations to {@link #operations()} as they
- * are built — branches in T060, configuration in T068, the internal contracts in
- * T077. Auditing isolation once at the end would mean discovering a leak after
+ * Each tenant-facing operation is appended to {@link #operations()} as it is
+ * built. Auditing isolation once at the end would mean discovering a leak after
  * everything already depends on the shape that caused it.
  *
  * <h2>Why it skips rather than passes while empty</h2>
- * No tenant-facing endpoint exists yet: this phase built the mechanism, and the
- * operator surface is not tenant-scoped. An empty list would make these tests
- * pass while proving nothing, and a green test that asserts nothing is worse
- * than a visibly skipped one. They activate the moment T060 adds the first
- * operation.
+ * The operator surface is not tenant-scoped, so it adds nothing here. An empty
+ * list would make these tests pass while proving nothing, and a green test that
+ * asserts nothing is worse than a visibly skipped one.
  *
  * <h2>Why 404 and never 403</h2>
  * A {@code 403} tells the caller the record exists and belongs to someone else,
- * which is itself a cross-tenant disclosure (spec FR-044). Under row-level
+ * which is itself a cross-tenant disclosure. Under row-level
  * security the application usually cannot tell the difference either — the row is
  * simply not there — which is the mechanism working as intended.
  */
@@ -65,7 +62,7 @@ class CrossTenantSuite extends IntegrationTestBase {
 
     /**
      * Every tenant-facing operation, paired with an identifier belonging to the
-     * other gym. Each story phase appends its own entries here.
+     * other gym.
      */
     private List<Operation> operations() {
         List<Operation> operations = new ArrayList<>();

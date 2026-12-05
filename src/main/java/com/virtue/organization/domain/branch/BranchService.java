@@ -92,7 +92,7 @@ public class BranchService {
         return branches.page(status, page.after().orElse(null), Limit.of(page.limit() + 1));
     }
 
-    /** C23 (009): every branch of the tenant, open and closed, by name. */
+    /** Every branch of the tenant, open and closed, by name. */
     @Transactional(readOnly = true)
     public List<Branch> allByName() {
         return branches.findAll(org.springframework.data.domain.Sort.by("name", "id"));

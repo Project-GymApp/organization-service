@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** The contracts other services consume: C5 branch, C6 configuration, C7, C7a and C18 tenant. */
+/** What other services read: a branch, the configuration, a tenant. */
 class InternalContractsTest extends IntegrationTestBase {
 
     @Autowired

@@ -4,6 +4,7 @@ import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.Tenant;
 import com.virtue.organization.domain.tenant.TenantCompletionService;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
+import com.virtue.organization.domain.tenant.TenantSuspensionService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -26,11 +27,13 @@ public class TenantProvisioningController {
 
     private final TenantProvisioningService provisioning;
     private final TenantCompletionService completion;
+    private final TenantSuspensionService suspensions;
 
     public TenantProvisioningController(TenantProvisioningService provisioning,
-            TenantCompletionService completion) {
+            TenantCompletionService completion, TenantSuspensionService suspensions) {
         this.provisioning = provisioning;
         this.completion = completion;
+        this.suspensions = suspensions;
     }
 
     @PostMapping
@@ -61,11 +64,11 @@ public class TenantProvisioningController {
 
     @PostMapping("/{tenantId}/suspend")
     public TenantProvisioningResponse suspend(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(provisioning.suspend(tenantId));
+        return TenantProvisioningResponse.of(suspensions.suspend(tenantId));
     }
 
     @PostMapping("/{tenantId}/reactivate")
     public TenantProvisioningResponse reactivate(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(provisioning.reactivate(tenantId));
+        return TenantProvisioningResponse.of(suspensions.reactivate(tenantId));
     }
 }

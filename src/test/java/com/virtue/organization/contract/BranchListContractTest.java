@@ -29,7 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Contract C23 (009) - every branch of a gym for Reporting, open and closed, by
+ * Every branch of a gym for Reporting, open and closed, by
  * name, on a service token naming the gym in {@code X-Virtue-Tenant-Id}.
  */
 class BranchListContractTest extends IntegrationTestBase {

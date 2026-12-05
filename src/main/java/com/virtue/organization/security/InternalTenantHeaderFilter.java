@@ -11,7 +11,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Establishes the tenant for a service-token call that names it in
- * {@code X-Virtue-Tenant-Id} (C23, 009): the caller has no session to forward.
+ * {@code X-Virtue-Tenant-Id}: the caller has no session to forward.
  *
  * <p>Not a bean, so Boot does not register it on every request: it runs only in
  * the chain that verified the service token. The header is required: answering

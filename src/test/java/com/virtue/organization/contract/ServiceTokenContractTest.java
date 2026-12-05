@@ -16,9 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * 001 contract C21, "Contract tests": C7, C7a and C18 answer only a service token
- * for this service carrying that contract's scope; no service token stands in for
- * a staff session (spec FR-090, FR-092). C23 (009) likewise.
+ * The tenant endpoints Auth calls, and the every-branch read, answer only a
+ * service token for this service carrying that endpoint's scope; no service token
+ * stands in for a staff session.
  */
 class ServiceTokenContractTest extends IntegrationTestBase {
 
@@ -43,13 +43,13 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                         "organization:tenant-by-slug", "organization:tenant-status", 404),
                 new Contract("C18", "/internal/v1/tenants/" + TENANT + "/identity",
                         "organization:tenant-identity", "organization:tenant-by-slug", 404),
-                // C23 (009): an unknown gym simply has no branches.
+                // Every branch of an unknown gym: simply none.
                 new Contract("C23", "/internal/v1/branches",
                         "organization:branches-list", "organization:tenant-identity", 200));
     }
 
     private int status(String path, String token) throws Exception {
-        // Harmless on C7, C7a and C18, which name their tenant in the path.
+        // Harmless on the tenant endpoints, which name their tenant in the path.
         var request = get(path).header(InternalTenantHeaderFilter.TENANT_HEADER, TENANT.toString());
         if (token != null) {
             request.header("Authorization", "Bearer " + token);

@@ -32,17 +32,15 @@ public class TenantProvisioningService {
     private final PeopleClient peopleClient;
     private final OutboxWriter outbox;
     private final TenantScope tenantScope;
-    private final TenantSuspensionRepository suspensions;
 
     public TenantProvisioningService(TenantRepository tenants,
             ConfigurationRepository configurations, PeopleClient peopleClient, OutboxWriter outbox,
-            TenantScope tenantScope, TenantSuspensionRepository suspensions) {
+            TenantScope tenantScope) {
         this.tenants = tenants;
         this.configurations = configurations;
         this.peopleClient = peopleClient;
         this.outbox = outbox;
         this.tenantScope = tenantScope;
-        this.suspensions = suspensions;
     }
 
     @Transactional
@@ -64,7 +62,7 @@ public class TenantProvisioningService {
         return tenant;
     }
 
-    /** A gym created for a sign-up: the create (C27) replays on its own key and is refused for any other. */
+    /** A gym created for a sign-up: the create replays on its own key and is refused for any other. */
     public record Provisioned(Tenant tenant, boolean created) {
     }
 
@@ -89,7 +87,7 @@ public class TenantProvisioningService {
         return new Provisioned(tenant, true);
     }
 
-    /** C30: Organization's own rules, one answer, nothing about any gym. */
+    /** Organization's own rules, one answer, nothing about any gym. */
     @Transactional(readOnly = true)
     public boolean slugUsable(String candidate) {
         try {
@@ -110,7 +108,7 @@ public class TenantProvisioningService {
         return tenant;
     }
 
-    /** C28's write: the owner is already confirmed with People and the subscription with C10. */
+    /** The completing write: owner and subscription were already confirmed by the caller. */
     @Transactional
     public Tenant completeWithOwner(UUID tenantId, UUID ownerUserId) {
         Tenant tenant = require(tenantId);
@@ -129,52 +127,6 @@ public class TenantProvisioningService {
             outbox.append(DomainEvent.systemAction("organization.tenant.provisioned",
                     tenant.getId(), Map.of("tenantId", tenant.getId().toString(),
                             "name", tenant.getName())));
-        }
-        return tenant;
-    }
-
-    /** The operator's suspension: cause OPERATOR. */
-    @Transactional
-    public Tenant suspend(UUID tenantId) {
-        return openCause(tenantId, SuspensionCause.OPERATOR);
-    }
-
-    @Transactional
-    public Tenant reactivate(UUID tenantId) {
-        return closeCause(tenantId, SuspensionCause.OPERATOR);
-    }
-
-    /**
-     * Opens a cause. The gym becomes SUSPENDED, and the event is published, only
-     * when it was not already: a second cause on a suspended gym changes nothing
-     * anyone downstream can see.
-     */
-    @Transactional
-    public Tenant openCause(UUID tenantId, SuspensionCause cause) {
-        Tenant tenant = require(tenantId);
-        if (suspensions.findOpen(tenantId, cause).isEmpty()) {
-            suspensions.saveAndFlush(TenantSuspension.open(tenantId, cause));
-        }
-        if (tenant.getStatus() != TenantStatus.SUSPENDED) {
-            tenant.suspend();
-            outbox.append(DomainEvent.systemAction("organization.tenant.suspended",
-                    tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
-        }
-        return tenant;
-    }
-
-    /** Closes a cause (a record, not a delete). The gym returns to active only when none remains open. */
-    @Transactional
-    public Tenant closeCause(UUID tenantId, SuspensionCause cause) {
-        Tenant tenant = require(tenantId);
-        suspensions.findOpen(tenantId, cause).ifPresent(open -> {
-            open.close();
-            suspensions.saveAndFlush(open);
-        });
-        if (tenant.getStatus() == TenantStatus.SUSPENDED && suspensions.countOpen(tenantId) == 0) {
-            tenant.reactivate();
-            outbox.append(DomainEvent.systemAction("organization.tenant.reactivated",
-                    tenant.getId(), Map.of("tenantId", tenant.getId().toString())));
         }
         return tenant;
     }

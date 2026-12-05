@@ -4,7 +4,7 @@ spring:
 
   # The application connects as the RESTRICTED role, never as the table owner.
   # It must hold no BYPASSRLS and no DELETE grant — that is what makes the
-  # row-level security policies unbypassable (data-model.md, research R-002).
+  # row-level security policies unbypassable.
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/organization}
     username: ${DB_USERNAME:virtue_organization_app}
@@ -71,14 +71,14 @@ virtue:
       timeout: 2s
 
   # Token verification only. This service never issues a token and never calls
-  # Auth to authorize a request (001 FR-223). Keys come from Auth's published
-  # JWKS (C13), fetched and cached; every token is verified here, RS256 only.
+  # Auth to authorize a request. Keys come from Auth's published JWKS, fetched
+  # and cached; every token is verified here, RS256 only.
   security:
     jwt:
       jwks-uri: ${JWT_JWKS_URI:http://localhost:8083/internal/v1/.well-known/jwks.json}
       issuer: ${JWT_ISSUER:virtue-auth}
 
-  # Service tokens this service presents on internal calls (001 C21): obtained
+  # Service tokens this service presents on internal calls: obtained
   # from Auth with client credentials and a private_key_jwt assertion. The key
   # is base64 PKCS#8; its public half goes to Auth's AUTH_SERVICE_CLIENTS_DIR as
   # organization.<key-id>.pem. Unset, the service starts and every call to
@@ -89,8 +89,8 @@ virtue:
     private-key: ${SERVICE_PRIVATE_KEY:}
     token-uri: ${AUTH_TOKEN_URI:http://localhost:8083/internal/v1/oauth/token}
 
-  # Operator surface: separate port, static credential, no operator accounts
-  # (clarification C1). The port is never published outside a trusted network.
+  # Operator surface: separate port, static credential, no operator accounts.
+  # The port is never published outside a trusted network.
   operator:
     port: ${OPERATOR_PORT:9081}
     credential: ${OPERATOR_CREDENTIAL:}

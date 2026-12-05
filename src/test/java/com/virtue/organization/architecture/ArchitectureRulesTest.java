@@ -15,8 +15,8 @@ import org.junit.jupiter.api.Test;
  * Structural rules the build enforces, so the boundaries this service promised
  * cannot erode quietly.
  *
- * <p>These are not style preferences. Each one guards a property the constitution
- * or the specification requires, and the build fails rather than warns.
+ * <p>These are not style preferences. Each one guards a property the service
+ * promises, and the build fails rather than warns.
  */
 class ArchitectureRulesTest {
 
@@ -30,7 +30,7 @@ class ArchitectureRulesTest {
     }
 
     /**
-     * Constitution VI: business rules live in the service that owns the entity
+     * Business rules live in the service that owns the entity
      * they constrain, not in the transport layer around it.
      */
     @Test
@@ -38,7 +38,6 @@ class ArchitectureRulesTest {
         noClasses().that().resideInAPackage("..domain..")
                 .should().dependOnClassesThat().resideInAnyPackage("..api..")
                 .because("business rules must not depend on how they are exposed")
-                // Empty until Phase 4 adds domain classes; the rule is live from then on.
                 .allowEmptyShould(true)
                 .check(classes);
     }
@@ -54,7 +53,7 @@ class ArchitectureRulesTest {
     }
 
     /**
-     * 001 FR-254: a published contract is deliberately narrower than the internal
+     * A published contract is deliberately narrower than the internal
      * model, so entities are never serialised onto the wire.
      */
     @Test
@@ -70,7 +69,7 @@ class ArchitectureRulesTest {
     }
 
     /**
-     * Constitution II: nothing may reach the database except through the tenant
+     * Nothing may reach the database except through the tenant
      * scoped datasource, which is what makes row-level security unbypassable.
      */
     @Test
@@ -87,7 +86,7 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Nothing may delete business data (Constitution VII). */
+    /** Nothing may delete business data. */
     @Test
     void noRepositoryExposesDelete() {
         noMethods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Repository")

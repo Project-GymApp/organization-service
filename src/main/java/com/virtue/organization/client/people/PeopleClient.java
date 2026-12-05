@@ -17,9 +17,6 @@ import org.springframework.web.client.RestClientException;
 /**
  * Confirms a person is active staff of this tenant, before they are recorded as
  * a tenant owner or a branch manager.
- *
- * <p>People is feature 003, so until it exists every call here fails and every
- * operation needing one is refused. That is the specified behaviour.
  */
 @Component
 public class PeopleClient {
@@ -56,11 +53,10 @@ public class PeopleClient {
                     // People is tenant-scoped and this call carries no session:
                     // provisioning happens before any staff session for the
                     // tenant can exist. Without the tenant, People could only
-                    // answer by identifier alone — a cross-tenant read
-                    // (001 contracts C4, amended 2026-09-18).
+                    // answer by identifier alone — a cross-tenant read.
                     .header(TENANT_HEADER, tenantId.toString())
                     // People trusts that tenant because Auth vouches for this
-                    // caller and this contract (001 C21).
+                    // caller and the scope it was granted.
                     .headers(headers -> headers.setBearerAuth(credentials.forPeople()))
                     .retrieve()
                     .body(StaffSummary.class));

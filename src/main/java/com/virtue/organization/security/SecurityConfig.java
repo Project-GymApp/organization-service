@@ -71,8 +71,8 @@ public class SecurityConfig {
     }
 
     /**
-     * The tenant contracts Auth calls before any session exists (C7, C7a, C18),
-     * each verified as a service token from Auth (001 C21).
+     * The tenant endpoints Auth calls before any session exists, each verified
+     * as a service token from Auth.
      *
      * <p>Its own decoder, not a bean: Boot's resource server takes the single
      * {@link JwtDecoder} bean as the session decoder. Authorities come from the
@@ -89,7 +89,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // C30 first: "slug-check/status" must not be read as a gym's status.
+                        // Slug check first: "slug-check/status" must not be read as a gym's status.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/slug-check/*")
                                 .hasAuthority("SCOPE_organization:slug-check")
                         .requestMatchers(HttpMethod.POST, "/internal/v1/tenants")
@@ -112,8 +112,8 @@ public class SecurityConfig {
     }
 
     /**
-     * C23 (009): every branch of a gym, for Reporting. A service token naming the
-     * gym in {@code X-Virtue-Tenant-Id}; C5 ({@code /internal/v1/branches/{id}})
+     * Every branch of a gym, for Reporting: a service token naming the gym in
+     * {@code X-Virtue-Tenant-Id}. The single branch ({@code /internal/v1/branches/{id}})
      * keeps the staff session and is not matched here.
      */
     @Bean

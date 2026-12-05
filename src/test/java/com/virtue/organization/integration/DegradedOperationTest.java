@@ -32,8 +32,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * What the service still does when its one dependency is absent, and what the
  * operator surface refuses.
  *
- * <p>People does not exist yet, so this runs in exactly the degraded state the
- * architecture predicts rather than a simulated one.
+ * <p>People is not reachable in tests, so this runs in the real degraded state
+ * rather than a simulated one.
  */
 class DegradedOperationTest extends IntegrationTestBase {
 

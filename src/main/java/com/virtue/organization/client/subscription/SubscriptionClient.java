@@ -15,7 +15,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * Asks Platform Subscription (C10) whether a gym has an active subscription,
+ * Asks Platform Subscription whether a gym has an active subscription,
  * before any gym is completed. Never called inside a transaction.
  */
 @Component

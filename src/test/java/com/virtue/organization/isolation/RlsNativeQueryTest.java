@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
  * filtering: a native query bypasses the ORM entirely, but not the database.
  *
  * <p>Under Hibernate's {@code @TenantId} — the MySQL alternative — this test
- * would return another tenant's rows. That single difference is why Constitution
- * II calls application-layer filtering insufficient.
+ * would return another tenant's rows. That single difference is why
+ * application-layer filtering is not enough.
  */
 @Transactional
 class RlsNativeQueryTest extends IntegrationTestBase {

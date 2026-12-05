@@ -23,7 +23,11 @@ class SchemaAuditTest extends IntegrationTestBase {
     /** Tables holding tenant data. Anything added here must carry a policy. */
     private static final List<String> TENANT_SCOPED = List.of("branches", "configurations");
 
-    /** Deliberately unscoped, each for a documented reason (data-model.md). */
+    /**
+     * Deliberately unscoped: tenants and their suspensions are read before any
+     * tenant context exists (sign-in, operator work), and the relay drains every
+     * tenant's outbox rows.
+     */
     private static final List<String> DELIBERATELY_UNSCOPED = List.of("tenants", "tenant_suspensions", "outbox");
 
     @Test

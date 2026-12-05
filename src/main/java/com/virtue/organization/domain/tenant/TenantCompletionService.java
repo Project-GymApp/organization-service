@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * Completes a gym, and is the only way to: no route completes one without an
- * active subscription (010 FR-019). Every call to another service is made here,
- * before the write, so none runs inside a transaction (001 FR-242).
+ * active subscription. Every call to another service is made here, before the
+ * write, so no transaction holds a connection while a peer answers.
  */
 @Service
 public class TenantCompletionService {
@@ -26,7 +26,7 @@ public class TenantCompletionService {
         this.subscriptions = subscriptions;
     }
 
-    /** C28: assign the owner and complete. A repeat on a complete gym changes nothing. */
+    /** Assigns the owner and completes. A repeat on a complete gym changes nothing. */
     public Tenant completeWithOwner(UUID tenantId, UUID ownerStaffId) {
         Tenant tenant = provisioning.get(tenantId);
         if (tenant.getProvisioningState() == ProvisioningState.COMPLETE) {

@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
  * datasource entirely. If isolation depended on application code, these tests
  * would return data. They must return nothing.
  *
- * <p>This is spec SC-002, and the single most important test in the repository:
+ * <p>This is the single most important test in the repository:
  * every later Virtue service copies this mechanism, so a failure here would
  * propagate to all of them.
  */

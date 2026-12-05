@@ -26,7 +26,7 @@ public record DomainEvent(
     /**
      * Attributed to the staff member of the verified session, or to the system
      * when there is none (operator work). The one factory a request path uses, so
-     * no call site chooses the actor (spec FR-093).
+     * no call site chooses the actor.
      */
     public static DomainEvent performed(String eventType, UUID tenantId,
             Map<String, Object> payload) {

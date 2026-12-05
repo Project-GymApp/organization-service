@@ -5,6 +5,7 @@ import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.SuspensionCause;
 import com.virtue.organization.domain.tenant.TenantCompletionService;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
+import com.virtue.organization.domain.tenant.TenantSuspensionService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -25,9 +26,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * C27-C30 (010): the service-token forms of the operator's provisioning steps,
- * so Platform Subscription's self sign-up never holds an operator credential.
- * Scopes are enforced in SecurityConfig, one per contract.
+ * The service-token forms of the operator's provisioning steps, so Platform
+ * Subscription's self sign-up never holds an operator credential. Scopes are
+ * enforced in SecurityConfig, one per endpoint.
  */
 @RestController
 @RequestMapping("/internal/v1/tenants")
@@ -45,14 +46,16 @@ public class InternalProvisioningController {
 
     private final TenantProvisioningService provisioning;
     private final TenantCompletionService completion;
+    private final TenantSuspensionService suspensions;
 
     public InternalProvisioningController(TenantProvisioningService provisioning,
-            TenantCompletionService completion) {
+            TenantCompletionService completion, TenantSuspensionService suspensions) {
         this.provisioning = provisioning;
         this.completion = completion;
+        this.suspensions = suspensions;
     }
 
-    /** C27. 201 on the first call for a key, 200 on a repeat; 409 for a code held by anyone else. */
+    /** 201 on the first call for a key, 200 on a repeat; 409 for a code held by anyone else. */
     @PostMapping
     public ResponseEntity<TenantProvisioningResponse> create(
             @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String key,
@@ -64,27 +67,24 @@ public class InternalProvisioningController {
                 .body(TenantProvisioningResponse.of(result.tenant()));
     }
 
-    /** C28. */
     @PostMapping("/{tenantId}/complete")
     public TenantProvisioningResponse complete(@PathVariable UUID tenantId,
             @Valid @RequestBody CompleteGym request) {
         return TenantProvisioningResponse.of(completion.completeWithOwner(tenantId, request.ownerStaffId()));
     }
 
-    /** C29. */
     @PutMapping("/{tenantId}/suspensions/{cause}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void suspend(@PathVariable UUID tenantId, @PathVariable SuspensionCause cause) {
-        provisioning.openCause(tenantId, cause);
+        suspensions.openCause(tenantId, cause);
     }
 
     @DeleteMapping("/{tenantId}/suspensions/{cause}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void lift(@PathVariable UUID tenantId, @PathVariable SuspensionCause cause) {
-        provisioning.closeCause(tenantId, cause);
+        suspensions.closeCause(tenantId, cause);
     }
 
-    /** C30. */
     @GetMapping("/slug-check/{slug}")
     public Usable slugCheck(@PathVariable String slug) {
         return new Usable(provisioning.slugUsable(slug));

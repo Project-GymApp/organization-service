@@ -38,9 +38,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
 /**
- * The C4 call to People carries a service token from Auth (spec FR-091, 001 C21).
+ * The staff check against People carries a service token from Auth.
  *
- * <p>One stand-in serves both ends and checks each exactly as C21 says: Auth
+ * <p>One stand-in serves both ends and checks each as the real one would: Auth
  * verifies this service's client assertion, People verifies the token Auth
  * issued. Neither trusts anything it was not shown.
  */
@@ -125,7 +125,7 @@ class PeopleServiceTokenTest {
         assertThat(issued.get()).isZero();
     }
 
-    // --- Auth: C21, "Obtaining a token" ---------------------------------------
+    // --- Auth: obtaining a token ------------------------------------------------
 
     private static void token(HttpExchange exchange) throws IOException {
         Map<String, String> form = form(new String(
@@ -164,7 +164,7 @@ class PeopleServiceTokenTest {
         }
     }
 
-    // --- People: C21, "Verifying it", on C4 --------------------------------------
+    // --- People: verifying it ---------------------------------------------------
 
     private static void staffActive(HttpExchange exchange) throws IOException {
         String authorization = exchange.getRequestHeaders().getFirst("Authorization");

@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.Tenant;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
+import com.virtue.organization.domain.tenant.TenantSuspensionService;
 import com.virtue.organization.support.IntegrationTestBase;
 import com.virtue.organization.support.TestTokens;
 import java.math.BigDecimal;
@@ -25,8 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Spec FR-093, FR-094 (006 research R-212): every event names its actor as 001's
- * envelope requires, and update events say which fields changed - never their
+ * Every event names its actor as the shared envelope requires, and update events say which fields changed - never their
  * values. Audit sets aside an event that fails either, so a gap here is a gap in
  * every gym's trail.
  */
@@ -37,6 +37,9 @@ class EventAttributionTest extends IntegrationTestBase {
 
     @Autowired
     private TenantProvisioningService provisioning;
+
+    @Autowired
+    private TenantSuspensionService suspensions;
 
     private final ObjectMapper json = new ObjectMapper();
 
@@ -88,7 +91,7 @@ class EventAttributionTest extends IntegrationTestBase {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Gym Norte\"}"));
 
         // Operator work, outside any staff session: attributed to the system.
-        provisioning.suspend(gym.getId());
+        suspensions.suspend(gym.getId());
 
         List<Map<String, Object>> all = events(gym.getId());
         List<Map<String, Object>> byStaff = all.stream()

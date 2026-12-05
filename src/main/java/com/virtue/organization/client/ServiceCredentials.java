@@ -36,16 +36,16 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
 /**
- * Service tokens this service presents to others (001 contract C21), obtained
+ * Service tokens this service presents to others, obtained
  * from Auth with OAuth 2.0 client credentials and a {@code private_key_jwt}
  * assertion signed by this service's own key.
  *
  * <p>Spring Security does the work: it signs the assertion ({@code iss} and
  * {@code sub} this client id, {@code aud} the token URI, a fresh {@code jti},
  * 60 seconds), caches the token and renews it a minute before it expires. Only
- * C21's {@code audience} parameter is added here.
+ * the {@code audience} parameter Auth requires is added here.
  *
- * <p>With no key configured the service still starts (spec FR-073), and every
+ * <p>With no key configured the service still starts, and every
  * call needing a token is refused as if its target were unreachable.
  */
 @Component
@@ -53,10 +53,9 @@ public class ServiceCredentials {
 
     private static final Logger log = LoggerFactory.getLogger(ServiceCredentials.class);
 
-    /** C21's table, this service's row: audience and the scopes it is granted there. */
+    /** Each peer's audience and the scope Auth grants this service there. */
     private static final String PEOPLE = "people";
     private static final String PEOPLE_SCOPE = "people:staff-active";
-    /** C10 (010): what a gym's subscription says, asked before a gym is completed. */
     private static final String SUBSCRIPTION = "platform-subscription";
     private static final String SUBSCRIPTION_SCOPE = "subscription:entitlements";
 
@@ -137,7 +136,7 @@ public class ServiceCredentials {
         return token(PEOPLE);
     }
 
-    /** A bearer token for Platform Subscription's C10. Same failure rules as {@link #forPeople()}. */
+    /** A bearer token for Platform Subscription. Same failure rules as {@link #forPeople()}. */
     public String forSubscription() {
         return token(SUBSCRIPTION);
     }
