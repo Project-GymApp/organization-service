@@ -1,6 +1,6 @@
 package com.virtue.organization.domain.tenant;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -93,7 +93,7 @@ public class Tenant {
             return;
         }
         if (ownerUserId == null) {
-            throw ApiException.ruleViolated(
+            throw DomainException.ruleViolated(
                     "Provisioning cannot complete until an owner has been assigned.");
         }
         this.provisioningState = ProvisioningState.COMPLETE;
@@ -108,7 +108,7 @@ public class Tenant {
 
     public void reactivate() {
         if (provisioningState != ProvisioningState.COMPLETE) {
-            throw ApiException.ruleViolated("An incompletely provisioned tenant cannot be activated.");
+            throw DomainException.ruleViolated("An incompletely provisioned tenant cannot be activated.");
         }
         this.status = TenantStatus.ACTIVE;
         touch();

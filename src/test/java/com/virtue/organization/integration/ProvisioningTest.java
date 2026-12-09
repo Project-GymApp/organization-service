@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.domain.configuration.ConfigurationRepository;
 import com.virtue.organization.domain.tenant.ProvisioningState;
 import com.virtue.organization.domain.tenant.Slug;
@@ -106,7 +107,7 @@ class ProvisioningTest extends IntegrationTestBase {
         Tenant tenant = provision("delta-gym");
 
         assertThatThrownBy(() -> provisioning.complete(tenant.getId()))
-                .isInstanceOf(ApiException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("owner");
 
         Tenant unchanged = provisioning.get(tenant.getId());
@@ -132,7 +133,7 @@ class ProvisioningTest extends IntegrationTestBase {
     @DisplayName("an unknown gym is not found")
     void unknownTenantIsNotFound() {
         assertThatThrownBy(() -> provisioning.get(UUID.randomUUID()))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
     }
 
     @Test

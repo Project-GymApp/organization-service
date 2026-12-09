@@ -1,7 +1,9 @@
 package com.virtue.organization.api.error;
 
 import com.virtue.organization.config.CorrelationId;
+import com.virtue.organization.domain.DomainException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,6 +27,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handle(ApiException e, HttpServletRequest request) {
         return problem(e.status(), e.title(), e.getMessage(), e.type().toString(), request);
+    }
+
+    @ExceptionHandler(DomainException.class)
+    public ProblemDetail handle(DomainException e, HttpServletRequest request) {
+        HttpStatus status = switch (e.reason()) {
+            case INVALID -> HttpStatus.BAD_REQUEST;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case SLUG_TAKEN, BRANCH_NAME_TAKEN -> HttpStatus.CONFLICT;
+            case RULE_VIOLATED, SUBSCRIPTION_MISSING -> HttpStatus.UNPROCESSABLE_ENTITY;
+        };
+        URI type = switch (e.reason()) {
+            case INVALID -> ErrorTypes.VALIDATION_FAILED;
+            case NOT_FOUND -> ErrorTypes.NOT_FOUND;
+            case SLUG_TAKEN -> ErrorTypes.SLUG_TAKEN;
+            case BRANCH_NAME_TAKEN -> ErrorTypes.BRANCH_NAME_TAKEN;
+            case RULE_VIOLATED -> ErrorTypes.RULE_VIOLATED;
+            case SUBSCRIPTION_MISSING -> ErrorTypes.SUBSCRIPTION_MISSING;
+        };
+        return problem(status, e.title(), e.getMessage(), type.toString(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

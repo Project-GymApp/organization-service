@@ -1,6 +1,6 @@
 package com.virtue.organization.domain.tenant;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.events.DomainEvent;
 import com.virtue.organization.events.OutboxWriter;
 import com.virtue.organization.security.TenantContext;
@@ -45,6 +45,6 @@ public class TenantIdentityService {
 
     private Tenant require() {
         return tenants.findById(TenantContext.require())
-                .orElseThrow(() -> ApiException.notFound("The gym"));
+                .orElseThrow(() -> DomainException.notFound("The gym"));
     }
 }

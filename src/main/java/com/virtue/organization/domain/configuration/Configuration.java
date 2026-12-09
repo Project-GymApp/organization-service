@@ -1,6 +1,6 @@
 package com.virtue.organization.domain.configuration;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -95,7 +95,7 @@ public class Configuration {
         try {
             return Currency.getInstance(code).getCurrencyCode();
         } catch (IllegalArgumentException | NullPointerException e) {
-            throw ApiException.ruleViolated("'" + code + "' is not a recognised currency code.");
+            throw DomainException.ruleViolated("'" + code + "' is not a recognised currency code.");
         }
     }
 
@@ -103,13 +103,13 @@ public class Configuration {
         try {
             return ZoneId.of(zone).getId();
         } catch (Exception e) {
-            throw ApiException.ruleViolated("'" + zone + "' is not a recognised timezone.");
+            throw DomainException.ruleViolated("'" + zone + "' is not a recognised timezone.");
         }
     }
 
     private static BigDecimal validFee(BigDecimal fee) {
         if (fee == null || fee.signum() < 0) {
-            throw ApiException.ruleViolated("The enrollment fee cannot be negative.");
+            throw DomainException.ruleViolated("The enrollment fee cannot be negative.");
         }
         return fee;
     }

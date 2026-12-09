@@ -1,6 +1,6 @@
 package com.virtue.organization.domain.configuration;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.events.DomainEvent;
 import com.virtue.organization.events.OutboxWriter;
 import com.virtue.organization.security.TenantContext;
@@ -64,6 +64,6 @@ public class ConfigurationService {
 
     private Configuration require() {
         return configurations.findByTenantId(TenantContext.require())
-                .orElseThrow(() -> ApiException.notFound("The configuration"));
+                .orElseThrow(() -> DomainException.notFound("The configuration"));
     }
 }

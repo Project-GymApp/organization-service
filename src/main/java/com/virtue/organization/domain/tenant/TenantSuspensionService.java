@@ -1,6 +1,6 @@
 package com.virtue.organization.domain.tenant;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.events.DomainEvent;
 import com.virtue.organization.events.OutboxWriter;
 import java.util.Map;
@@ -69,6 +69,6 @@ public class TenantSuspensionService {
     }
 
     private Tenant require(UUID tenantId) {
-        return tenants.findById(tenantId).orElseThrow(() -> ApiException.notFound("The gym"));
+        return tenants.findById(tenantId).orElseThrow(() -> DomainException.notFound("The gym"));
     }
 }

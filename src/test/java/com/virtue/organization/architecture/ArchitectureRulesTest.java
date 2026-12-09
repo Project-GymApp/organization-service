@@ -1,5 +1,6 @@
 package com.virtue.organization.architecture;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -27,6 +28,9 @@ class ArchitectureRulesTest {
         classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.virtue.organization");
+        // An ArchUnit that cannot read this Java version imports nothing, and every rule
+        // below would then pass over an empty set.
+        assertThat(classes).as("classes imported for the rules").isNotEmpty();
     }
 
     /**

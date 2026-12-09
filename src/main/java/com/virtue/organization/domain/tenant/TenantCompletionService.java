@@ -1,6 +1,6 @@
 package com.virtue.organization.domain.tenant;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.client.people.PeopleClient;
 import com.virtue.organization.client.people.StaffSummary;
 import com.virtue.organization.client.subscription.SubscriptionClient;
@@ -34,7 +34,7 @@ public class TenantCompletionService {
         }
         StaffSummary staff = people.confirmActiveStaff(tenantId, ownerStaffId)
                 .filter(StaffSummary::active)
-                .orElseThrow(() -> ApiException.ruleViolated("That person is not active staff of this gym."));
+                .orElseThrow(() -> DomainException.ruleViolated("That person is not active staff of this gym."));
         requireSubscription(tenantId);
         return provisioning.completeWithOwner(tenantId, staff.userId());
     }
@@ -55,7 +55,7 @@ public class TenantCompletionService {
 
     private void requireSubscription(UUID tenantId) {
         if (!subscriptions.isActive(tenantId)) {
-            throw ApiException.subscriptionMissing();
+            throw DomainException.subscriptionMissing();
         }
     }
 }

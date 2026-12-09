@@ -3,11 +3,7 @@ package com.virtue.organization.api.error;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 
-/**
- * There is deliberately no "belongs to another tenant" case: that must be
- * indistinguishable from not existing, so it raises {@link #notFound} like any
- * other miss.
- */
+/** A failure outside the business rules: bad input at the edge, or a peer that did not answer. */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
@@ -19,26 +15,6 @@ public class ApiException extends RuntimeException {
         this.status = status;
         this.type = type;
         this.title = title;
-    }
-
-    public static ApiException notFound(String what) {
-        return new ApiException(HttpStatus.NOT_FOUND, ErrorTypes.NOT_FOUND, "Not found",
-                what + " was not found.");
-    }
-
-    public static ApiException conflict(URI type, String title, String detail) {
-        return new ApiException(HttpStatus.CONFLICT, type, title, detail);
-    }
-
-    public static ApiException ruleViolated(String detail) {
-        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.RULE_VIOLATED,
-                "Business rule violated", detail);
-    }
-
-    /** No gym is completed without an active subscription, by any route. */
-    public static ApiException subscriptionMissing() {
-        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, ErrorTypes.SUBSCRIPTION_MISSING,
-                "Subscription missing", "The gym has no active subscription.");
     }
 
     public static ApiException dependencyUnavailable(String detail) {

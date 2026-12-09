@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.domain.branch.Branch;
 import com.virtue.organization.domain.branch.BranchService;
 import com.virtue.organization.domain.branch.BranchStatus;
@@ -72,7 +73,7 @@ class BranchTest extends IntegrationTestBase {
 
         assertThatThrownBy(() -> as(tenant,
                 () -> branches.open("sede norte", null, null, null, null, null)))
-                .isInstanceOf(ApiException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("already has a branch");
     }
 
@@ -146,7 +147,7 @@ class BranchTest extends IntegrationTestBase {
 
         assertThatThrownBy(() -> as(other, () -> branches.get(branch.getId())))
                 .as("indistinguishable from not existing")
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
     }
 
     @Test
@@ -157,8 +158,7 @@ class BranchTest extends IntegrationTestBase {
         as(first, () -> branches.open("Only Mine", null, null, null, null, null));
         as(second, () -> branches.open("Only Theirs", null, null, null, null, null));
 
-        var mine = as(first, () -> branches.list(null,
-                com.virtue.organization.api.paging.PageRequest.of(50, null)));
+        var mine = as(first, () -> branches.list(null, null, 50));
 
         assertThat(mine).hasSize(1);
         assertThat(mine.getFirst().getName()).isEqualTo("Only Mine");

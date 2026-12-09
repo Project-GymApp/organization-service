@@ -1,8 +1,6 @@
 package com.virtue.organization.domain.branch;
 
-import com.virtue.organization.api.error.ApiException;
-import com.virtue.organization.api.error.ErrorTypes;
-import com.virtue.organization.api.paging.PageRequest;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.client.people.PeopleClient;
 import com.virtue.organization.client.people.StaffSummary;
 import com.virtue.organization.events.DomainEvent;
@@ -80,16 +78,17 @@ public class BranchService {
         Branch branch = require(branchId);
         StaffSummary staff = peopleClient.confirmActiveStaff(TenantContext.require(), staffId)
                 .filter(StaffSummary::active)
-                .orElseThrow(() -> ApiException.ruleViolated(
+                .orElseThrow(() -> DomainException.ruleViolated(
                         "That person is not active staff of this gym."));
         branch.assignManager(staff.staffId());
         publish("organization.branch.updated", branch, Map.of("changedFields", List.of("manager")));
         return branch;
     }
 
+    /** One row past {@code limit}, so the caller can tell whether another page follows. */
     @Transactional(readOnly = true)
-    public List<Branch> list(BranchStatus status, PageRequest page) {
-        return branches.page(status, page.after().orElse(null), Limit.of(page.limit() + 1));
+    public List<Branch> list(BranchStatus status, UUID after, int limit) {
+        return branches.page(status, after, Limit.of(limit + 1));
     }
 
     /** Every branch of the tenant, open and closed, by name. */
@@ -105,11 +104,11 @@ public class BranchService {
 
     private Branch require(UUID branchId) {
         return branches.findById(branchId)
-                .orElseThrow(() -> ApiException.notFound("The branch"));
+                .orElseThrow(() -> DomainException.notFound("The branch"));
     }
 
-    private ApiException nameTaken() {
-        return ApiException.conflict(ErrorTypes.BRANCH_NAME_TAKEN, "Branch name in use",
+    private DomainException nameTaken() {
+        return new DomainException(DomainException.Reason.BRANCH_NAME_TAKEN, "Branch name in use",
                 "This gym already has a branch with that name.");
     }
 

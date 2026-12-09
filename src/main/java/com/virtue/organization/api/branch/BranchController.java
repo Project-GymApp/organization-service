@@ -41,7 +41,7 @@ public class BranchController {
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor) {
         PageRequest page = PageRequest.of(limit, cursor);
-        List<Branch> found = branches.list(status, page);
+        List<Branch> found = branches.list(status, page.after().orElse(null), page.limit());
 
         boolean hasMore = found.size() > page.limit();
         List<Branch> visible = hasMore ? found.subList(0, page.limit()) : found;

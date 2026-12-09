@@ -1,7 +1,6 @@
 package com.virtue.organization.domain.tenant;
 
-import com.virtue.organization.api.error.ApiException;
-import com.virtue.organization.api.error.ErrorTypes;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.client.people.PeopleClient;
 import com.virtue.organization.client.people.StaffSummary;
 import com.virtue.organization.domain.configuration.Configuration;
@@ -92,7 +91,7 @@ public class TenantProvisioningService {
     public boolean slugUsable(String candidate) {
         try {
             return !tenants.existsBySlugIgnoringCase(new Slug(candidate).value());
-        } catch (ApiException invalid) {
+        } catch (DomainException invalid) {
             return false;
         }
     }
@@ -102,7 +101,7 @@ public class TenantProvisioningService {
         Tenant tenant = require(tenantId);
         StaffSummary staff = peopleClient.confirmActiveStaff(tenantId, staffId)
                 .filter(StaffSummary::active)
-                .orElseThrow(() -> ApiException.ruleViolated(
+                .orElseThrow(() -> DomainException.ruleViolated(
                         "That person is not active staff of this gym."));
         tenant.assignOwner(staff.userId());
         return tenant;
@@ -144,12 +143,12 @@ public class TenantProvisioningService {
     }
 
     /** Says nothing about the gym holding the code: not its name, state or existence. */
-    private ApiException slugTaken() {
-        return ApiException.conflict(ErrorTypes.SLUG_TAKEN, "Short code unavailable",
+    private DomainException slugTaken() {
+        return new DomainException(DomainException.Reason.SLUG_TAKEN, "Short code unavailable",
                 "That short code is already in use.");
     }
 
     private Tenant require(UUID tenantId) {
-        return tenants.findById(tenantId).orElseThrow(() -> ApiException.notFound("The gym"));
+        return tenants.findById(tenantId).orElseThrow(() -> DomainException.notFound("The gym"));
     }
 }

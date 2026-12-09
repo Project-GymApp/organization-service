@@ -3,7 +3,7 @@ package com.virtue.organization.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.domain.configuration.Configuration;
 import com.virtue.organization.domain.configuration.ConfigurationService;
 import com.virtue.organization.domain.tenant.Slug;
@@ -88,12 +88,12 @@ class ConfigurationTest extends IntegrationTestBase {
 
         assertThatThrownBy(() -> as(tenant,
                 () -> configuration.update("NOPE", null, null, null, null)))
-                .isInstanceOf(ApiException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("currency");
 
         assertThatThrownBy(() -> as(tenant,
                 () -> configuration.update(null, "Mars/Olympus", null, null, null)))
-                .isInstanceOf(ApiException.class)
+                .isInstanceOf(DomainException.class)
                 .hasMessageContaining("timezone");
 
         Configuration unchanged = as(tenant, configuration::current);
@@ -108,7 +108,7 @@ class ConfigurationTest extends IntegrationTestBase {
 
         assertThatThrownBy(() -> as(tenant,
                 () -> configuration.update(null, null, new BigDecimal("-1"), null, null)))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
     }
 
     @Test

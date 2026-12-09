@@ -3,7 +3,7 @@ package com.virtue.organization.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.virtue.organization.api.error.ApiException;
+import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.domain.tenant.ProvisioningState;
 import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.Tenant;
@@ -31,7 +31,7 @@ class SlugUniquenessTest extends IntegrationTestBase {
         advance(first.getId());
 
         assertThatThrownBy(() -> provision("taken-code"))
-                .isInstanceOf(ApiException.class)
+                .isInstanceOf(DomainException.class)
                 .as("the message names no gym, no state and no owner")
                 .hasMessageNotContainingAny("Gym", first.getId().toString())
                 .hasMessageContaining("already in use");
@@ -44,9 +44,9 @@ class SlugUniquenessTest extends IntegrationTestBase {
         advance(first.getId());
 
         assertThatThrownBy(() -> provision("casecode"))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> provision("CASECODE"))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
     }
 
     @Test
@@ -64,12 +64,12 @@ class SlugUniquenessTest extends IntegrationTestBase {
     @DisplayName("a malformed code is rejected before it reaches the database")
     void malformedCodeIsRejected() {
         assertThatThrownBy(() -> new Slug("no"))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> new Slug("-leading-hyphen"))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> new Slug("has spaces"))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
         assertThatThrownBy(() -> new Slug(null))
-                .isInstanceOf(ApiException.class);
+                .isInstanceOf(DomainException.class);
     }
 }

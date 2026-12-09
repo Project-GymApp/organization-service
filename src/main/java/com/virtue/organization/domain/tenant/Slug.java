@@ -1,10 +1,8 @@
 package com.virtue.organization.domain.tenant;
 
-import com.virtue.organization.api.error.ApiException;
-import com.virtue.organization.api.error.ErrorTypes;
+import com.virtue.organization.domain.DomainException;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import org.springframework.http.HttpStatus;
 
 /**
  * A tenant's short code, typed at sign-in to say which gym is signing in.
@@ -18,7 +16,7 @@ public record Slug(String value) {
 
     public Slug {
         if (value == null || !VALID.matcher(value).matches()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorTypes.VALIDATION_FAILED,
+            throw new DomainException(DomainException.Reason.INVALID,
                     "Invalid short code",
                     "A short code is 3 to 40 characters of letters, digits and hyphens, "
                             + "starting and ending with a letter or digit.");
