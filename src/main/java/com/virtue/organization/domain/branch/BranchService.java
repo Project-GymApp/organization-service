@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class BranchService {
@@ -19,11 +20,14 @@ public class BranchService {
     private final BranchRepository branches;
     private final PeopleClient peopleClient;
     private final OutboxWriter outbox;
+    private final TransactionTemplate transactions;
 
-    public BranchService(BranchRepository branches, PeopleClient peopleClient, OutboxWriter outbox) {
+    public BranchService(BranchRepository branches, PeopleClient peopleClient, OutboxWriter outbox,
+            TransactionTemplate transactions) {
         this.branches = branches;
         this.peopleClient = peopleClient;
         this.outbox = outbox;
+        this.transactions = transactions;
     }
 
     @Transactional
@@ -73,16 +77,20 @@ public class BranchService {
         return branch;
     }
 
-    @Transactional
+    /** People is asked between two short transactions, so none is open while it answers. */
     public Branch assignManager(UUID branchId, UUID staffId) {
-        Branch branch = require(branchId);
+        transactions.executeWithoutResult(status -> require(branchId));
         StaffSummary staff = peopleClient.confirmActiveStaff(TenantContext.require(), staffId)
                 .filter(StaffSummary::active)
                 .orElseThrow(() -> DomainException.ruleViolated(
                         "That person is not active staff of this gym."));
-        branch.assignManager(staff.staffId());
-        publish("organization.branch.updated", branch, Map.of("changedFields", List.of("manager")));
-        return branch;
+        return transactions.execute(status -> {
+            Branch branch = require(branchId);
+            branch.assignManager(staff.staffId());
+            publish("organization.branch.updated", branch,
+                    Map.of("changedFields", List.of("manager")));
+            return branch;
+        });
     }
 
     /** One row past {@code limit}, so the caller can tell whether another page follows. */

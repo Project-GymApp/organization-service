@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Provisions gyms as a sequence of idempotent steps rather than one transaction.
@@ -31,15 +32,17 @@ public class TenantProvisioningService {
     private final PeopleClient peopleClient;
     private final OutboxWriter outbox;
     private final TenantScope tenantScope;
+    private final TransactionTemplate transactions;
 
     public TenantProvisioningService(TenantRepository tenants,
             ConfigurationRepository configurations, PeopleClient peopleClient, OutboxWriter outbox,
-            TenantScope tenantScope) {
+            TenantScope tenantScope, TransactionTemplate transactions) {
         this.tenants = tenants;
         this.configurations = configurations;
         this.peopleClient = peopleClient;
         this.outbox = outbox;
         this.tenantScope = tenantScope;
+        this.transactions = transactions;
     }
 
     @Transactional
@@ -96,15 +99,18 @@ public class TenantProvisioningService {
         }
     }
 
-    @Transactional
+    /** People is asked between two short transactions, so none is open while it answers. */
     public Tenant assignOwner(UUID tenantId, UUID staffId) {
-        Tenant tenant = require(tenantId);
+        transactions.executeWithoutResult(status -> require(tenantId));
         StaffSummary staff = peopleClient.confirmActiveStaff(tenantId, staffId)
                 .filter(StaffSummary::active)
                 .orElseThrow(() -> DomainException.ruleViolated(
                         "That person is not active staff of this gym."));
-        tenant.assignOwner(staff.userId());
-        return tenant;
+        return transactions.execute(status -> {
+            Tenant tenant = require(tenantId);
+            tenant.assignOwner(staff.userId());
+            return tenant;
+        });
     }
 
     /** The completing write: owner and subscription were already confirmed by the caller. */

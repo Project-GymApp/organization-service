@@ -7,6 +7,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
@@ -110,5 +114,37 @@ class ArchitectureRulesTest {
                 .because("the domain is organised by business module, not by file type")
                 .allowEmptyShould(true)
                 .check(classes);
+    }
+
+    /**
+     * A transaction must not hold its connection and locks while another
+     * service answers: under load one slow peer exhausts the pool.
+     */
+    @Test
+    void transactionsMakeNoCallsToOtherServices() {
+        methods().that()
+                .areAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
+                .or().areDeclaredInClassesThat()
+                .areAnnotatedWith(org.springframework.transaction.annotation.Transactional.class)
+                .should(notCallAnotherService())
+                .because("peers are asked before the write, never during it")
+                .allowEmptyShould(true)
+                .check(classes);
+    }
+
+    // Reports each call as a violation, so it is used with methods(), not noMethods():
+    // under noMethods() ArchUnit inverts the events and the rule could never fail.
+    private static ArchCondition<JavaMethod> notCallAnotherService() {
+        return new ArchCondition<>("not call another service") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                method.getCallsFromSelf().stream()
+                        .filter(call -> call.getTargetOwner().getPackageName()
+                                .startsWith("com.virtue.organization.client"))
+                        .forEach(call -> events.add(SimpleConditionEvent.violated(method,
+                                method.getFullName() + " calls " + call.getTarget().getFullName()
+                                        + " inside a transaction")));
+            }
+        };
     }
 }
