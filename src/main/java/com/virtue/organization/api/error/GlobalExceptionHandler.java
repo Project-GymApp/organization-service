@@ -7,10 +7,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Renders every failure as RFC 9457 problem details with a correlation id. */
 @RestControllerAdvice
@@ -39,6 +43,30 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.FORBIDDEN, "Forbidden",
                 "You do not have permission to perform this operation.",
                 ErrorTypes.FORBIDDEN.toString(), request);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ProblemDetail handle(NoResourceFoundException e, HttpServletRequest request) {
+        return problem(HttpStatus.NOT_FOUND, "Not found",
+                "No operation is served at this path.", ErrorTypes.NOT_FOUND.toString(), request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> handle(HttpRequestMethodNotSupportedException e,
+            HttpServletRequest request) {
+        ProblemDetail problem = problem(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed",
+                "This path does not accept " + e.getMethod() + ".",
+                ErrorTypes.METHOD_NOT_ALLOWED.toString(), request);
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .headers(e.getHeaders())
+                .body(problem);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handle(MethodArgumentTypeMismatchException e, HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, "Validation failed",
+                "'" + e.getName() + "' is not in a valid format.",
+                ErrorTypes.VALIDATION_FAILED.toString(), request);
     }
 
     @ExceptionHandler(IllegalStateException.class)
