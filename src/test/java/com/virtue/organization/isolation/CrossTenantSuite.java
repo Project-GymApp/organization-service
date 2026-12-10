@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import com.virtue.organization.support.IntegrationTestBase;
 import com.virtue.organization.support.TestTokens;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,12 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * list would make these tests pass while proving nothing, and a green test that
  * asserts nothing is worse than a visibly skipped one.
  *
+ * <h2>The gym's own records</h2>
+ * The configuration and the gym's identity take no identifier: they are the
+ * session's gym, whoever asks. There is nothing of B's to name, so they cannot
+ * answer 404; what they must do instead is act on A and leave B exactly as it
+ * was ({@link #ownGymRecordsTouchOnlyTheSessionsGym()}).
+ *
  * <h2>Why 404 and never 403</h2>
  * A {@code 403} tells the caller the record exists and belongs to someone else,
  * which is itself a cross-tenant disclosure. Under row-level
@@ -42,8 +50,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  */
 class CrossTenantSuite extends IntegrationTestBase {
 
-    private static final UUID TENANT_A = IsolationFixtures.TENANT_A;
-    private static final UUID TENANT_B = IsolationFixtures.TENANT_B;
+    // Its own two gyms, not the shared A and B: the other isolation classes count those gyms' rows.
+    private static final UUID TENANT_A = UUID.fromString("cccccccc-3333-3333-3333-333333333333");
+    private static final UUID TENANT_B = UUID.fromString("dddddddd-4444-4444-4444-444444444444");
 
     /** A branch belonging to gym B, for gym A to fail to reach. */
     private static UUID branchOfB;
@@ -57,6 +66,8 @@ class CrossTenantSuite extends IntegrationTestBase {
             IsolationFixtures.tenant(owner, TENANT_A, "cross-a");
             IsolationFixtures.tenant(owner, TENANT_B, "cross-b");
             branchOfB = IsolationFixtures.branchIfAbsent(owner, TENANT_B, "B Only");
+            IsolationFixtures.configurationIfAbsent(owner, TENANT_A);
+            IsolationFixtures.configurationIfAbsent(owner, TENANT_B);
         }
     }
 
@@ -81,12 +92,19 @@ class CrossTenantSuite extends IntegrationTestBase {
                         .content("{\"staffId\":\"" + UUID.randomUUID() + "\"}")));
         operations.add(new Operation("read another gym's branch through the internal contract",
                 MockMvcRequestBuilders.get("/internal/v1/branches/" + branchOfB)));
-        operations.add(new Operation("read the gym's own configuration",
-                MockMvcRequestBuilders.get("/api/v1/configuration")));
-        operations.add(new Operation("change the gym's own configuration",
-                MockMvcRequestBuilders.patch("/api/v1/configuration")
-                        .contentType("application/json").content("{\"currency\":\"USD\"}")));
         return operations;
+    }
+
+    /** Every tenant-facing operation on the session's own gym, which takes no identifier. */
+    private List<Operation> ownGymOperations() {
+        return List.of(
+                new Operation("read the gym", MockMvcRequestBuilders.get("/api/v1/tenant")),
+                new Operation("rename the gym", MockMvcRequestBuilders.patch("/api/v1/tenant")
+                        .contentType("application/json").content("{\"name\":\"Renamed by A\"}")),
+                new Operation("read the gym's context", MockMvcRequestBuilders.get("/api/v1/tenant/context")),
+                new Operation("read the configuration", MockMvcRequestBuilders.get("/api/v1/configuration")),
+                new Operation("change the configuration", MockMvcRequestBuilders.patch("/api/v1/configuration")
+                        .contentType("application/json").content("{\"currency\":\"USD\"}")));
     }
 
     @Test
@@ -124,11 +142,46 @@ class CrossTenantSuite extends IntegrationTestBase {
         assumeFalse(operations.isEmpty(),
                 "No tenant-facing operations exist yet; T060 adds the first ones");
 
+        operations.addAll(ownGymOperations());
         for (Operation operation : operations) {
             int status = mockMvc.perform(operation.request()).andReturn().getResponse().getStatus();
             assertThat(status)
                     .as("%s without a token must be refused", operation.description())
                     .isIn(401, 403);
+        }
+    }
+
+    @Test
+    @DisplayName("operations on the gym's own records act on the session's gym and leave the other untouched")
+    void ownGymRecordsTouchOnlyTheSessionsGym() throws Exception {
+        String tokenForA = TestTokens.forStaff(TENANT_A, UUID.randomUUID(),
+                "configuration.read", "configuration.update", "tenant.read", "tenant.update");
+        String nameOfB = read("SELECT name FROM tenants WHERE id = ?", TENANT_B);
+        String currencyOfB = read("SELECT currency FROM configurations WHERE tenant_id = ?", TENANT_B);
+        for (Operation operation : ownGymOperations()) {
+            MvcResult result = mockMvc.perform(
+                            operation.request().header("Authorization", "Bearer " + tokenForA))
+                    .andReturn();
+            assertThat(result.getResponse().getStatus())
+                    .as("%s for the session's own gym", operation.description()).isEqualTo(200);
+            assertThat(result.getResponse().getContentAsString())
+                    .as("%s must show gym A's record", operation.description())
+                    .doesNotContain(TENANT_B.toString(), read("SELECT slug FROM tenants WHERE id = ?", TENANT_B));
+        }
+
+        assertThat(read("SELECT name FROM tenants WHERE id = ?", TENANT_A)).isEqualTo("Renamed by A");
+        assertThat(read("SELECT currency FROM configurations WHERE tenant_id = ?", TENANT_A)).isEqualTo("USD");
+        assertThat(read("SELECT name FROM tenants WHERE id = ?", TENANT_B)).isEqualTo(nameOfB);
+        assertThat(read("SELECT currency FROM configurations WHERE tenant_id = ?", TENANT_B)).isEqualTo(currencyOfB);
+    }
+
+    private static String read(String sql, UUID tenantId) throws SQLException {
+        try (Connection owner = IsolationFixtures.owner(); PreparedStatement s = owner.prepareStatement(sql)) {
+            s.setObject(1, tenantId);
+            try (ResultSet rs = s.executeQuery()) {
+                rs.next();
+                return rs.getString(1);
+            }
         }
     }
 

@@ -63,6 +63,20 @@ final class IsolationFixtures {
         }
     }
 
+    /** The gym's one configuration, created if it does not exist yet. */
+    static void configurationIfAbsent(Connection connection, UUID tenantId) throws SQLException {
+        try (PreparedStatement s = connection.prepareStatement(
+                "INSERT INTO configurations (id, tenant_id, currency, timezone, enrollment_fee, "
+                        + "created_at, updated_at) VALUES (?, ?, 'COP', 'America/Bogota', 0, ?, ?) "
+                        + "ON CONFLICT (tenant_id) DO NOTHING")) {
+            s.setObject(1, UUID.randomUUID());
+            s.setObject(2, tenantId);
+            s.setObject(3, now());
+            s.setObject(4, now());
+            s.executeUpdate();
+        }
+    }
+
     static UUID branch(Connection connection, UUID tenantId, String name) throws SQLException {
         UUID id = UUID.randomUUID();
         try (PreparedStatement s = connection.prepareStatement(
