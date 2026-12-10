@@ -1,0 +1,85 @@
+package com.virtue.organization.contract;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+import com.virtue.organization.domain.tenant.Slug;
+import com.virtue.organization.domain.tenant.Tenant;
+import com.virtue.organization.domain.tenant.TenantProvisioningService;
+import com.virtue.organization.support.IntegrationTestBase;
+import com.virtue.organization.support.TestTokens;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.ObjectMapper;
+
+/** {@code GET /api/v1/tenant/context}: the gym's name, currency and timezone for any staff session. */
+class TenantContextContractTest extends IntegrationTestBase {
+
+    private final ObjectMapper json = new ObjectMapper();
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TenantProvisioningService provisioning;
+
+    @Test
+    @DisplayName("a session with no permission reads its gym's context, with exactly the contract's fields")
+    void anySessionReadsItsContext() throws Exception {
+        Tenant gym = aGym("Gimnasio Norte", "COP", "America/Bogota");
+
+        MvcResult result = mockMvc.perform(get("/api/v1/tenant/context")
+                        .header("Authorization", "Bearer " + TestTokens.withoutPermissions(gym.getId())))
+                .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        assertThat(result.getResponse().getHeader("Cache-Control")).isEqualTo("max-age=300, private");
+        Map<String, Object> body = json.readValue(result.getResponse().getContentAsString(), Map.class);
+        assertThat(body.keySet()).containsExactlyInAnyOrder("slug", "name", "logo", "currency", "timezone");
+        assertThat(body.get("slug")).isEqualTo(gym.getSlug());
+        assertThat(body.get("name")).isEqualTo("Gimnasio Norte");
+        assertThat(body.get("logo")).isNull();
+        assertThat(body.get("currency")).isEqualTo("COP");
+        assertThat(body.get("timezone")).isEqualTo("America/Bogota");
+    }
+
+    @Test
+    @DisplayName("each gym's session sees its own gym, never the other's")
+    void twoGymsAreIsolated() throws Exception {
+        Tenant first = aGym("Primero", "COP", "America/Bogota");
+        Tenant second = aGym("Segundo", "USD", "America/New_York");
+
+        assertThat(contextOf(first).get("name")).isEqualTo("Primero");
+        Map<String, Object> other = contextOf(second);
+        assertThat(other.get("name")).isEqualTo("Segundo");
+        assertThat(other.get("currency")).isEqualTo("USD");
+        assertThat(other.get("timezone")).isEqualTo("America/New_York");
+    }
+
+    @Test
+    @DisplayName("no session is refused with 401")
+    void noSessionIsRefused() throws Exception {
+        int status = mockMvc.perform(get("/api/v1/tenant/context")).andReturn().getResponse().getStatus();
+
+        assertThat(status).isEqualTo(401);
+    }
+
+    private Map<String, Object> contextOf(Tenant gym) throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/tenant/context")
+                        .header("Authorization", "Bearer " + TestTokens.withoutPermissions(gym.getId())))
+                .andReturn();
+        assertThat(result.getResponse().getStatus()).isEqualTo(200);
+        return json.readValue(result.getResponse().getContentAsString(), Map.class);
+    }
+
+    private Tenant aGym(String name, String currency, String timezone) {
+        return provisioning.provision(new Slug("ctx-" + UUID.randomUUID().toString().substring(0, 8)),
+                name, null, null, currency, timezone, new BigDecimal("50000"));
+    }
+}

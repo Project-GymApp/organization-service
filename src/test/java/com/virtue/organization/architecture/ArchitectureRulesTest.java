@@ -132,6 +132,45 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
+    /** Tenant-facing endpoints a staff session reaches without any permission, each on purpose. */
+    private static final java.util.Set<String> PERMISSION_FREE = java.util.Set.of(
+            // The gym's name, currency and timezone every screen needs (012 R-808).
+            "com.virtue.organization.api.tenant.TenantController.context()");
+
+    /**
+     * A tenant-facing endpoint without a permission check is open to every staff
+     * session of the gym, so that must be a decision written down, not an omission.
+     */
+    @Test
+    void tenantFacingEndpointsRequireAPermission() {
+        methods().that().areDeclaredInClassesThat().resideInAPackage("..api..")
+                .and().areDeclaredInClassesThat().resideOutsideOfPackages("..api.internal..", "..api.operator..")
+                .and().areAnnotatedWith(com.tngtech.archunit.base.DescribedPredicate.describe(
+                        "a request mapping", annotation -> annotation.getRawType().getPackageName()
+                                .equals("org.springframework.web.bind.annotation")
+                                && annotation.getRawType().getSimpleName().endsWith("Mapping")))
+                .should(requireAPermissionUnlessListed())
+                .because("only the endpoints in PERMISSION_FREE are open to any session")
+                .check(classes);
+        assertThat(PERMISSION_FREE).allMatch(name -> classes.stream()
+                .flatMap(c -> c.getMethods().stream())
+                .anyMatch(m -> m.getFullName().equals(name)), "every PERMISSION_FREE entry names an endpoint");
+    }
+
+    private static ArchCondition<JavaMethod> requireAPermissionUnlessListed() {
+        return new ArchCondition<>("carry @PreAuthorize unless listed as permission-free") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                boolean guarded = method.isAnnotatedWith(
+                        org.springframework.security.access.prepost.PreAuthorize.class);
+                if (!guarded && !PERMISSION_FREE.contains(method.getFullName())) {
+                    events.add(SimpleConditionEvent.violated(method,
+                            method.getFullName() + " has no @PreAuthorize"));
+                }
+            }
+        };
+    }
+
     // Reports each call as a violation, so it is used with methods(), not noMethods():
     // under noMethods() ArchUnit inverts the events and the rule could never fail.
     private static ArchCondition<JavaMethod> notCallAnotherService() {
