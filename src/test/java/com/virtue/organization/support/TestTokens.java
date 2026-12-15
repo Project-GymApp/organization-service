@@ -48,6 +48,27 @@ public final class TestTokens {
         return sign(tenantId, UUID.randomUUID(), List.of());
     }
 
+    /** A client session (013): {@code client}, and no {@code staff} or {@code perms}. */
+    public static String forClient(UUID tenantId, UUID clientId) {
+        try {
+            Instant now = Instant.now();
+            JWTClaimsSet claims = new JWTClaimsSet.Builder()
+                    .issuer("virtue-auth")
+                    .subject(UUID.randomUUID().toString())
+                    .claim("tenant", tenantId.toString())
+                    .claim("client", clientId.toString())
+                    .jwtID(UUID.randomUUID().toString())
+                    .issueTime(Date.from(now))
+                    .expirationTime(Date.from(now.plusSeconds(600)))
+                    .build();
+            SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
+            jwt.sign(new RSASSASigner((RSAPrivateKey) KEY_PAIR.getPrivate()));
+            return jwt.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not mint a test token", e);
+        }
+    }
+
     /** Every scope this service's internal endpoints require. */
     public static final String[] ALL_SCOPES = {"organization:tenant-status",
             "organization:tenant-by-slug", "organization:tenant-identity", "organization:branches-list"};

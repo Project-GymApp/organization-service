@@ -63,6 +63,22 @@ class TenantContextContractTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("013: a client session reads its gym's context; every staff route refuses it with 401")
+    void clientSessionReadsOnlyTheContext() throws Exception {
+        Tenant gym = aGym("Gimnasio Norte", "COP", "America/Bogota");
+        String client = "Bearer " + TestTokens.forClient(gym.getId(), UUID.randomUUID());
+
+        MvcResult context = mockMvc.perform(get("/api/v1/tenant/context").header("Authorization", client)).andReturn();
+        assertThat(context.getResponse().getStatus()).isEqualTo(200);
+        assertThat(json.readValue(context.getResponse().getContentAsString(), Map.class).get("name")).isEqualTo("Gimnasio Norte");
+
+        for (String staffRoute : new String[] {"/api/v1/tenant", "/api/v1/branches", "/api/v1/configuration"}) {
+            int status = mockMvc.perform(get(staffRoute).header("Authorization", client)).andReturn().getResponse().getStatus();
+            assertThat(status).as(staffRoute).isEqualTo(401);
+        }
+    }
+
+    @Test
     @DisplayName("no session is refused with 401")
     void noSessionIsRefused() throws Exception {
         int status = mockMvc.perform(get("/api/v1/tenant/context")).andReturn().getResponse().getStatus();

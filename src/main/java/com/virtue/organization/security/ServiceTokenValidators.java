@@ -39,13 +39,44 @@ public final class ServiceTokenValidators {
                 new JwtAudienceValidator(AUDIENCE));
     }
 
-    /** Spring's defaults, and no {@code token_use}: a session never carries one. */
+    /**
+     * Spring's defaults, no {@code token_use} (a session never carries one), and a
+     * {@code staff} claim: a client session (013 R-902) is not a staff session.
+     */
     public static OAuth2TokenValidator<Jwt> session() {
         return new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefault(),
-                jwt -> jwt.hasClaim(TOKEN_USE)
-                        ? OAuth2TokenValidatorResult.failure(
-                                new OAuth2Error("invalid_token", "Not a staff session", null))
-                        : OAuth2TokenValidatorResult.success());
+                jwt -> !jwt.hasClaim(TOKEN_USE) && isUuid(jwt.getClaimAsString(TokenClaims.STAFF))
+                        ? OAuth2TokenValidatorResult.success()
+                        : OAuth2TokenValidatorResult.failure(
+                                new OAuth2Error("invalid_token", "Not a staff session", null)));
+    }
+
+    /**
+     * A staff session, or a client session (013): a {@code client} claim and no
+     * {@code staff}, {@code perms} or {@code token_use}. Only for what a client may read.
+     */
+    public static OAuth2TokenValidator<Jwt> anySession() {
+        OAuth2TokenValidator<Jwt> staff = session();
+        return new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefault(),
+                jwt -> {
+                    boolean client = !jwt.hasClaim(TOKEN_USE) && !jwt.hasClaim(TokenClaims.STAFF)
+                            && !jwt.hasClaim(TokenClaims.PERMISSIONS)
+                            && isUuid(jwt.getClaimAsString(TokenClaims.CLIENT));
+                    return client ? OAuth2TokenValidatorResult.success() : staff.validate(jwt);
+                });
+    }
+
+    private static boolean isUuid(String value) {
+        if (value == null) {
+            return false;
+        }
+        try {
+            java.util.UUID.fromString(value);
+            return true;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 }

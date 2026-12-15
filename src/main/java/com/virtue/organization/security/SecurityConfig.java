@@ -136,19 +136,43 @@ public class SecurityConfig {
                 .build();
     }
 
+    /**
+     * The gym's name, currency and timezone: the one route a client session (013) may
+     * also read, so the client area always names its gym (FR-025). No permission.
+     */
     @Bean
     @Order(3)
+    public SecurityFilterChain contextFilterChain(HttpSecurity http,
+            TenantAuthenticationFilter tenantFilter) throws Exception {
+        NimbusJwtDecoder sessions = decoder();
+        sessions.setJwtValidator(ServiceTokenValidators.anySession());
+        return http
+                .securityMatcher(request -> "GET".equals(request.getMethod())
+                        && "/api/v1/tenant/context".equals(request.getRequestURI()))
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configurationSource(request -> cors()))
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(sessions)))
+                .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
+                .build();
+    }
+
+    private static CorsConfiguration cors() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        return configuration;
+    }
+
+    @Bean
+    @Order(4)
     public SecurityFilterChain applicationFilterChain(HttpSecurity http,
             TenantAuthenticationFilter tenantFilter) throws Exception {
         return http
                 .csrf(csrf -> csrf.disable())
-                .cors(cors -> cors.configurationSource(request -> {
-                    CorsConfiguration configuration = new CorsConfiguration();
-                    configuration.setAllowedOriginPatterns(List.of("*"));
-                    configuration.setAllowedMethods(List.of("GET", "POST", "PATCH", "PUT", "OPTIONS"));
-                    configuration.setAllowedHeaders(List.of("*"));
-                    return configuration;
-                }))
+                .cors(cors -> cors.configurationSource(request -> cors()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/operator/**").denyAll()
