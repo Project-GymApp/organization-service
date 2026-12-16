@@ -97,8 +97,8 @@ class OutboxDeliveryTest extends IntegrationTestBase {
     }
 
     private List<OutboxRecord> unpublished() {
-        return outbox.findByPublishedAtIsNullOrderByOccurredAtAsc(
-                org.springframework.data.domain.Limit.of(500));
+        return outbox.findByPublishedAtIsNullAndAttemptsLessThanOrderByOccurredAtAsc(
+                Integer.MAX_VALUE, org.springframework.data.domain.Limit.of(500));
     }
 
     @Test
@@ -154,6 +154,31 @@ class OutboxDeliveryTest extends IntegrationTestBase {
         assertThat(unpublished())
                 .filteredOn(record -> "organization.branch.created".equals(record.getEventType()))
                 .allSatisfy(record -> assertThat(record.getAttempts()).isGreaterThanOrEqualTo(2));
+    }
+
+    @Test
+    @DisplayName("a full batch of events that used up their attempts does not stop newer ones")
+    void exhaustedEventsDoNotBlockNewerOnes() {
+        broker.reachable = false;
+        UUID tenant = aGym();
+        as(tenant, () -> branches.open("Sede Oeste", null, null, null, null, null));
+        // One attempt allowed: everything waiting now has used it up.
+        OutboxRelay oneAttempt = new OutboxRelay(outbox, broker, 500, 1);
+        transactions.executeWithoutResult(status -> oneAttempt.drain());
+        int exhausted = unpublished().size();
+        assertThat(exhausted).isPositive();
+
+        broker.reachable = true;
+        as(tenant, () -> branches.open("Sede Nueva", null, null, null, null, null));
+        // A batch exactly the size of the exhausted backlog: the old query filled it with them.
+        OutboxRelay sameBatch = new OutboxRelay(outbox, broker, exhausted, 1);
+        transactions.executeWithoutResult(status -> sameBatch.drain());
+
+        assertThat(unpublished())
+                .as("the newer event went out past the exhausted ones")
+                .noneSatisfy(record -> assertThat(record.getPayload()).contains("Sede Nueva"));
+        drain(); // the exhausted rows still have attempts left under the default relay
+        assertThat(unpublished()).isEmpty();
     }
 
     @Test
