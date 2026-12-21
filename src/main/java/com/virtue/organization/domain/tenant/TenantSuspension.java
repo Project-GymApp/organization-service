@@ -45,16 +45,48 @@ public class TenantSuspension {
     protected TenantSuspension() {
     }
 
-    public static TenantSuspension open(UUID tenantId, SuspensionCause cause) {
+    /** @param reason and {@code operator}: null when no operator opens it */
+    public static TenantSuspension open(UUID tenantId, SuspensionCause cause, String reason, UUID operator) {
         TenantSuspension s = new TenantSuspension();
         s.id = UUID.randomUUID();
         s.tenantId = tenantId;
         s.cause = cause;
         s.openedAt = Instant.now();
+        s.reason = reason;
+        s.openedByOperatorId = operator;
         return s;
     }
 
-    public void close() {
+    public void close(UUID operator) {
         this.closedAt = Instant.now();
+        this.closedByOperatorId = operator;
+    }
+
+    public UUID getTenantId() {
+        return tenantId;
+    }
+
+    public SuspensionCause getCause() {
+        return cause;
+    }
+
+    public Instant getOpenedAt() {
+        return openedAt;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public UUID getOpenedByOperatorId() {
+        return openedByOperatorId;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
+    }
+
+    public UUID getClosedByOperatorId() {
+        return closedByOperatorId;
     }
 }

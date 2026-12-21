@@ -16,6 +16,9 @@ public class DomainException extends RuntimeException {
         SLUG_TAKEN,
         BRANCH_NAME_TAKEN,
         RULE_VIOLATED,
+        ALREADY_SUSPENDED,
+        NOT_SUSPENDABLE,
+        NOT_SUSPENDED,
         SUBSCRIPTION_MISSING
     }
 

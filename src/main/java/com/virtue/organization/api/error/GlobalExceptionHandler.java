@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -34,7 +35,8 @@ public class GlobalExceptionHandler {
         HttpStatus status = switch (e.reason()) {
             case INVALID -> HttpStatus.BAD_REQUEST;
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case SLUG_TAKEN, BRANCH_NAME_TAKEN -> HttpStatus.CONFLICT;
+            case SLUG_TAKEN, BRANCH_NAME_TAKEN, ALREADY_SUSPENDED, NOT_SUSPENDABLE, NOT_SUSPENDED ->
+                    HttpStatus.CONFLICT;
             case RULE_VIOLATED, SUBSCRIPTION_MISSING -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
         URI type = switch (e.reason()) {
@@ -42,6 +44,9 @@ public class GlobalExceptionHandler {
             case NOT_FOUND -> ErrorTypes.NOT_FOUND;
             case SLUG_TAKEN -> ErrorTypes.SLUG_TAKEN;
             case BRANCH_NAME_TAKEN -> ErrorTypes.BRANCH_NAME_TAKEN;
+            case ALREADY_SUSPENDED -> ErrorTypes.ALREADY_SUSPENDED;
+            case NOT_SUSPENDABLE -> ErrorTypes.NOT_SUSPENDABLE;
+            case NOT_SUSPENDED -> ErrorTypes.NOT_SUSPENDED;
             case RULE_VIOLATED -> ErrorTypes.RULE_VIOLATED;
             case SUBSCRIPTION_MISSING -> ErrorTypes.SUBSCRIPTION_MISSING;
         };
@@ -57,6 +62,13 @@ public class GlobalExceptionHandler {
                 .toList();
         problem.setProperty("errors", errors);
         return problem;
+    }
+
+    /** A missing body, or one that is not the JSON expected. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail handle(HttpMessageNotReadableException e, HttpServletRequest request) {
+        return problem(HttpStatus.BAD_REQUEST, "Validation failed",
+                "The body is missing or is not valid.", ErrorTypes.VALIDATION_FAILED.toString(), request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

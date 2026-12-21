@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Organization Service — Operator API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Provisioning and tenant lifecycle, performed by Virtue rather than by any gym.
 
@@ -10,14 +10,18 @@ info:
     (clarification C1). Any request carrying a staff session token is refused,
     whatever permissions it holds.
 
-    There is deliberately no platform-operator account model: authentication is a
-    single static credential.
+    A request carries an operator's token, issued by Auth to the console, **or** the
+    server's static credential; never both. Creating a gym, recording its owner and
+    completing it take the credential only.
+
+    No answer contains a gym's clients, staff, sales or payments.
 
 servers:
   - url: http://localhost:9081
     description: Operator port. Never published outside a trusted network.
 
 security:
+  - operatorToken: []
   - operatorCredential: []
 
 paths:
@@ -59,18 +63,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
 
+  /operator/v1/tenants/search:
+    post:
+      summary: Find gyms
+      description: |
+        Newest first. A `POST` because the list of gyms does not fit in an address.
+        It changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchTenantsRequest"
+      responses:
+        "200":
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantPage"
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+
   /operator/v1/tenants/{tenantId}:
     get:
-      summary: Read provisioning progress
+      summary: Read a gym
       parameters:
         - $ref: "#/components/parameters/TenantId"
       responses:
         "200":
-          description: Current state
+          description: Current state, settings and every suspension
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TenantProvisioningResponse"
+                $ref: "#/components/schemas/Tenant"
         "404":
           $ref: "#/components/responses/Problem"
 
@@ -139,34 +167,55 @@ paths:
       summary: Suspend a gym
       description: |
         Its data is untouched. Auth stops issuing sessions for it, and existing
-        ones cannot be renewed.
+        ones cannot be renewed. The reason is Virtue's: the gym never sees it.
       parameters:
         - $ref: "#/components/parameters/TenantId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuspendTenantRequest"
       responses:
         "200":
           description: Suspended
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TenantProvisioningResponse"
+                $ref: "#/components/schemas/Tenant"
+        "400":
+          description: The reason is missing, or not 3 to 500 characters
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+        "409":
+          description: Virtue has already suspended it (already-suspended), or it is being set up (not-suspendable)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 
   /operator/v1/tenants/{tenantId}/reactivate:
     post:
-      summary: Restore a suspended gym
-      description: Refused for a gym whose provisioning never completed.
+      summary: Lift Virtue's suspension
+      description: |
+        The gym stays SUSPENDED while another cause is open; `openCauses` says which.
       parameters:
         - $ref: "#/components/parameters/TenantId"
       responses:
         "200":
-          description: Restored
+          description: Lifted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/TenantProvisioningResponse"
-        "422":
-          description: Provisioning never completed
+                $ref: "#/components/schemas/Tenant"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          description: Virtue has no suspension open (not-suspended)
           content:
             application/problem+json:
               schema:
@@ -174,6 +223,10 @@ paths:
 
 components:
   securitySchemes:
+    operatorToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
     operatorCredential:
       type: apiKey
       in: header
@@ -238,6 +291,142 @@ components:
           type: number
           minimum: 0
           description: Read by Membership & Billing at enrollment and copied there.
+
+    SearchTenantsRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Part of the name or short code, whatever its case and accents. `%` and `_` are ordinary.
+        status:
+          type: string
+          enum: [PROVISIONING, ACTIVE, SUSPENDED]
+        tenantIds:
+          type: array
+          maxItems: 5000
+          description: Only these gyms. An empty list matches nothing.
+          items:
+            type: string
+            format: uuid
+        cursor:
+          type: [string, "null"]
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+
+    TenantPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantSummary"
+        nextCursor:
+          type: [string, "null"]
+
+    TenantSummary:
+      type: object
+      required: [tenantId, slug, name, status, createdAt, openCauses]
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [PROVISIONING, ACTIVE, SUSPENDED]
+        createdAt:
+          type: string
+          format: date-time
+        openCauses:
+          type: array
+          items:
+            type: string
+            enum: [OPERATOR, SUBSCRIPTION]
+
+    SuspendTenantRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+          description: Counted after trimming.
+
+    Tenant:
+      type: object
+      required: [tenantId, slug, name, status, provisioningState, usable, email, phone, currency, timezone,
+                 createdAt, openCauses, suspensions]
+      properties:
+        tenantId:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [PROVISIONING, ACTIVE, SUSPENDED]
+        provisioningState:
+          type: string
+          enum: [TENANT_CREATED, SUBSCRIBED, OWNER_ASSIGNED, COMPLETE]
+        usable:
+          type: boolean
+        email:
+          type: [string, "null"]
+        phone:
+          type: [string, "null"]
+        currency:
+          type: [string, "null"]
+          description: Null while the gym is being set up without it.
+        timezone:
+          type: [string, "null"]
+        createdAt:
+          type: string
+          format: date-time
+        openCauses:
+          type: array
+          items:
+            type: string
+            enum: [OPERATOR, SUBSCRIPTION]
+        suspensions:
+          type: array
+          description: Newest first.
+          items:
+            $ref: "#/components/schemas/Suspension"
+
+    Suspension:
+      type: object
+      required: [cause, reason, openedAt, openedBy, closedAt, closedBy]
+      properties:
+        cause:
+          type: string
+          enum: [OPERATOR, SUBSCRIPTION]
+        reason:
+          type: [string, "null"]
+        openedAt:
+          type: string
+          format: date-time
+        openedBy:
+          type: [string, "null"]
+          format: uuid
+          description: The operator. Null for cause SUBSCRIPTION, or when done from the server.
+        closedAt:
+          type: [string, "null"]
+          format: date-time
+        closedBy:
+          type: [string, "null"]
+          format: uuid
 
     AssignOwnerRequest:
       type: object

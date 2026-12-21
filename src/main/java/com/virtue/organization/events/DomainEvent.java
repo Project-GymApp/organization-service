@@ -43,6 +43,13 @@ public record DomainEvent(
                 ActorType.STAFF, staffId, payload);
     }
 
+    /** An operator's action on a gym: neither who nor why travels to the gym's trail. */
+    public static DomainEvent virtueAction(String eventType, UUID tenantId,
+            Map<String, Object> payload) {
+        return new DomainEvent(UUID.randomUUID(), eventType, 1, tenantId, Instant.now(),
+                ActorType.VIRTUE, null, payload);
+    }
+
     public static DomainEvent systemAction(String eventType, UUID tenantId,
             Map<String, Object> payload) {
         return new DomainEvent(UUID.randomUUID(), eventType, 1, tenantId, Instant.now(),

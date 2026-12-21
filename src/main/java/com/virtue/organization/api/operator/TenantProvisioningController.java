@@ -3,13 +3,13 @@ package com.virtue.organization.api.operator;
 import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.Tenant;
 import com.virtue.organization.domain.tenant.TenantCompletionService;
+import com.virtue.organization.domain.tenant.TenantDirectory;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
 import com.virtue.organization.domain.tenant.TenantSuspensionService;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,12 +28,15 @@ public class TenantProvisioningController {
     private final TenantProvisioningService provisioning;
     private final TenantCompletionService completion;
     private final TenantSuspensionService suspensions;
+    private final TenantDirectory directory;
 
     public TenantProvisioningController(TenantProvisioningService provisioning,
-            TenantCompletionService completion, TenantSuspensionService suspensions) {
+            TenantCompletionService completion, TenantSuspensionService suspensions,
+            TenantDirectory directory) {
         this.provisioning = provisioning;
         this.completion = completion;
         this.suspensions = suspensions;
+        this.directory = directory;
     }
 
     @PostMapping
@@ -44,11 +47,6 @@ public class TenantProvisioningController {
                 request.currency(), request.timezone(), request.enrollmentFee());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(TenantProvisioningResponse.of(tenant));
-    }
-
-    @GetMapping("/{tenantId}")
-    public TenantProvisioningResponse progress(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(provisioning.get(tenantId));
     }
 
     @PutMapping("/{tenantId}/owner")
@@ -63,12 +61,15 @@ public class TenantProvisioningController {
     }
 
     @PostMapping("/{tenantId}/suspend")
-    public TenantProvisioningResponse suspend(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(suspensions.suspend(tenantId));
+    public TenantDetailResponse suspend(@PathVariable UUID tenantId,
+            @Valid @RequestBody SuspendTenantRequest request) {
+        suspensions.suspend(tenantId, request.reason());
+        return TenantDetailResponse.of(directory.detail(tenantId));
     }
 
     @PostMapping("/{tenantId}/reactivate")
-    public TenantProvisioningResponse reactivate(@PathVariable UUID tenantId) {
-        return TenantProvisioningResponse.of(suspensions.reactivate(tenantId));
+    public TenantDetailResponse reactivate(@PathVariable UUID tenantId) {
+        suspensions.reactivate(tenantId);
+        return TenantDetailResponse.of(directory.detail(tenantId));
     }
 }

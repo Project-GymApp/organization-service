@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 /**
  * Adopts a tenant part-way through a transaction.
  *
- * <p>Needed only by provisioning, which creates the tenant it then writes for:
- * the transaction begins with no tenant context, so the row-level security
- * policies would reject the configuration row it inserts moments later.
+ * <p>Needed only on the surfaces that begin with no tenant context: provisioning,
+ * which creates the tenant whose configuration it then inserts, and an operator
+ * reading one gym's settings. The row-level security policies would hide both.
  *
  * <p>Everything else gets its scope from the verified token before its
  * transaction begins and must never call this.
