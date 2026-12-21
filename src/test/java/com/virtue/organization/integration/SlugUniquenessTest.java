@@ -10,11 +10,15 @@ import com.virtue.organization.domain.tenant.Tenant;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
 import com.virtue.organization.support.IntegrationTestBase;
 import java.math.BigDecimal;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class SlugUniquenessTest extends IntegrationTestBase {
+
+    /** Fresh each run: the test database may be kept between runs. */
+    private final String run = UUID.randomUUID().toString().substring(0, 8);
 
     @Autowired
     private TenantProvisioningService provisioning;
@@ -27,10 +31,10 @@ class SlugUniquenessTest extends IntegrationTestBase {
     @Test
     @DisplayName("a code held by a completed gym is refused")
     void takenCodeIsRefused() {
-        Tenant first = provision("taken-code");
+        Tenant first = provision("taken-code-" + run);
         advance(first.getId());
 
-        assertThatThrownBy(() -> provision("taken-code"))
+        assertThatThrownBy(() -> provision("taken-code-" + run))
                 .isInstanceOf(DomainException.class)
                 .as("the message names no gym, no state and no owner")
                 .hasMessageNotContainingAny("Gym", first.getId().toString())
@@ -40,23 +44,23 @@ class SlugUniquenessTest extends IntegrationTestBase {
     @Test
     @DisplayName("codes differing only in case are the same code")
     void comparisonIgnoresCase() {
-        Tenant first = provision("CaseCode");
+        Tenant first = provision("CaseCode-" + run);
         advance(first.getId());
 
-        assertThatThrownBy(() -> provision("casecode"))
+        assertThatThrownBy(() -> provision("casecode-" + run))
                 .isInstanceOf(DomainException.class);
-        assertThatThrownBy(() -> provision("CASECODE"))
+        assertThatThrownBy(() -> provision("CASECODE-" + run.toUpperCase()))
                 .isInstanceOf(DomainException.class);
     }
 
     @Test
     @DisplayName("a code is found however it is typed")
     void lookupIgnoresCase() {
-        Tenant tenant = provision("MixedCase");
+        Tenant tenant = provision("MixedCase-" + run);
 
         assertThat(provisioning.get(tenant.getId()).getSlug())
                 .as("stored as given")
-                .isEqualTo("MixedCase");
+                .isEqualTo("MixedCase-" + run);
         assertThat(tenant.getProvisioningState()).isEqualTo(ProvisioningState.TENANT_CREATED);
     }
 
