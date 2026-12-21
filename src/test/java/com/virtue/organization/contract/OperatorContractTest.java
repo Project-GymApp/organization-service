@@ -152,4 +152,64 @@ class OperatorContractTest extends IntegrationTestBase {
                 .as("provisioning must be unreachable from the path staff use")
                 .isEqualTo(401);
     }
+
+    private int read(String tenantId, String... headers) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(BASE + "/" + tenantId)).headers(headers).GET())
+                .statusCode();
+    }
+
+    @Test
+    @DisplayName("an operator's token opens the console's routes, and never with the server's credential")
+    void operatorTokenIsAccepted() throws Exception {
+        String gym = json.readTree(provision(shortSlug("console")).body()).get("tenantId").asString();
+        String bearer = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
+
+        assertThat(read(gym, "Authorization", bearer)).isEqualTo(200);
+        assertThat(read(gym, "X-Operator-Credential", OPERATOR_CREDENTIAL)).isEqualTo(200);
+        assertThat(read(gym, "Authorization", bearer, "X-Operator-Credential", OPERATOR_CREDENTIAL))
+                .as("one or the other, never both").isEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("creating a gym by hand is the server's alone")
+    void serverOnlyRoutesRefuseAnOperator() throws Exception {
+        String bearer = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
+        HttpRequest.BodyPublisher empty = HttpRequest.BodyPublishers.ofString("{}");
+        for (HttpRequest.Builder request : List.of(
+                HttpRequest.newBuilder(URI.create(BASE)).POST(empty),
+                HttpRequest.newBuilder(URI.create(BASE + "/" + UUID.randomUUID() + "/complete")).POST(empty),
+                HttpRequest.newBuilder(URI.create(BASE + "/" + UUID.randomUUID() + "/owner")).PUT(empty))) {
+            HttpResponse<String> response = send(request.header("Authorization", bearer)
+                    .header("Content-Type", "application/json"));
+            assertThat(response.statusCode()).as("%s", response.uri()).isEqualTo(401);
+        }
+    }
+
+    @Test
+    @DisplayName("a token that is not exactly an operator's is refused")
+    void anythingElseIsRefused() throws Exception {
+        String gym = json.readTree(provision(shortSlug("refused")).body()).get("tenantId").asString();
+        UUID operator = UUID.randomUUID();
+        Map<String, String> wrong = new java.util.LinkedHashMap<>();
+        wrong.put("a service's", TestTokens.forService("virtue-console", 300));
+        wrong.put("a client's", TestTokens.forClient(UUID.randomUUID(), UUID.randomUUID()));
+        wrong.put("11 seconds late", TestTokens.forOperator(operator, -11, Map.of()));
+        for (Map.Entry<String, Object> change : Map.<String, Object>of(
+                "typ", "JWT", "aud", "organization", "iss", "someone", "token_use", "service",
+                "tenant", UUID.randomUUID().toString(), "staff", UUID.randomUUID().toString(),
+                "client", UUID.randomUUID().toString(), "perms", List.of(), "scope", " ",
+                "sid", "").entrySet()) {
+            wrong.put(change.getKey(), TestTokens.forOperator(operator, 45,
+                    Map.of(change.getKey(), change.getValue())));
+        }
+        wrong.put("no exp", TestTokens.forOperator(operator, 45, Map.of("exp", "")));
+        wrong.put("not an id", TestTokens.forOperator(operator, 45, Map.of("sub", "server")));
+
+        for (Map.Entry<String, String> token : wrong.entrySet()) {
+            assertThat(read(gym, "Authorization", "Bearer " + token.getValue()))
+                    .as(token.getKey()).isEqualTo(401);
+        }
+        assertThat(read(gym, "Authorization", "Bearer " + TestTokens.forOperator(operator, -7, Map.of())))
+                .as("within 10 seconds of skew").isEqualTo(200);
+    }
 }

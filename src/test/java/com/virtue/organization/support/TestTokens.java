@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -102,6 +103,41 @@ public final class TestTokens {
             return jwt.serialize();
         } catch (Exception e) {
             throw new IllegalStateException("Could not mint a test service token", e);
+        }
+    }
+
+    /** An operator's token (015), as the console gets it from Auth. */
+    public static String forOperator(UUID operatorId) {
+        return forOperator(operatorId, 45, Map.of());
+    }
+
+    /**
+     * The same, wrong in one thing.
+     *
+     * @param secondsToLive negative for one that has already expired
+     * @param changes claims to set, with {@code typ} for the header's; an empty string removes one
+     */
+    public static String forOperator(UUID operatorId, long secondsToLive, Map<String, Object> changes) {
+        try {
+            Instant now = Instant.now();
+            JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
+                    .issuer("virtue-auth")
+                    .audience("virtue-console")
+                    .subject(operatorId.toString())
+                    .claim("sid", UUID.randomUUID().toString())
+                    .claim("token_use", "operator")
+                    .jwtID(UUID.randomUUID().toString())
+                    .issueTime(Date.from(now.plusSeconds(secondsToLive - 45)))
+                    .expirationTime(Date.from(now.plusSeconds(secondsToLive)));
+            changes.forEach((name, value) -> claims.claim(name, "".equals(value) ? null : value));
+            claims.claim("typ", null);
+            SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256)
+                    .type(new JOSEObjectType((String) changes.getOrDefault("typ", "op+jwt"))).build(),
+                    claims.build());
+            jwt.sign(new RSASSASigner((RSAPrivateKey) KEY_PAIR.getPrivate()));
+            return jwt.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not mint a test operator token", e);
         }
     }
 

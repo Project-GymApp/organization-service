@@ -27,8 +27,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 
 /**
- * Two surfaces on two ports: staff tokens on the application port, a static
- * credential on the operator one.
+ * Two surfaces on two ports: staff tokens on the application port; an operator's
+ * token from the console, or the server's credential, on the operator one.
  *
  * <p>Separate ports rather than a path prefix, so one misconfigured route cannot
  * put tenant provisioning on the internet.
@@ -59,14 +59,26 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain operatorFilterChain(HttpSecurity http) throws Exception {
         int operatorPort = operatorProperties.port();
+        NimbusJwtDecoder operatorTokens = decoder();
+        operatorTokens.setJwtValidator(ServiceTokenValidators.operatorSession(jwtProperties.issuer()));
         return http
                 .securityMatcher(request -> request.getLocalPort() == operatorPort)
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .addFilterBefore(new OperatorAuthenticationFilter(operatorProperties.credential()),
+                .addFilterBefore(new OperatorAuthenticationFilter(operatorProperties.credential(), operatorTokens),
                         UsernamePasswordAuthenticationFilter.class)
-                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("OPERATOR"))
+                .authorizeHttpRequests(auth -> auth
+                        // Creating a gym by hand is the server's: the console never does it.
+                        .requestMatchers(HttpMethod.POST, "/operator/v1/tenants",
+                                "/operator/v1/tenants/*/complete")
+                                .hasRole(OperatorAuthenticationFilter.SERVER)
+                        .requestMatchers(HttpMethod.PUT, "/operator/v1/tenants/*/owner")
+                                .hasRole(OperatorAuthenticationFilter.SERVER)
+                        .anyRequest().hasRole(OperatorAuthenticationFilter.OPERATOR))
+                // One answer for whoever may not enter, as on every operator port.
+                .exceptionHandling(e -> e.accessDeniedHandler(
+                        (request, response, denied) -> response.setStatus(401)))
                 .build();
     }
 

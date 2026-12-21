@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Served on the operator port, which carries no tenant context and authenticates
- * with a static credential rather than a staff session.
+ * an operator of Virtue or the server itself, never a staff session.
  */
 @RestController
 @RequestMapping("/operator/v1/tenants")
