@@ -73,6 +73,31 @@ class DatabaseRoleTest extends IntegrationTestBase {
         }
     }
 
+    @Test
+    @DisplayName("a suspension can be closed, and nothing else about it rewritten")
+    void suspensionIsOnlyClosed() throws SQLException {
+        assertThat(hasPrivilege("tenant_suspensions", "DELETE")).isFalse();
+        for (String column : new String[] {"reason", "opened_by_operator_id", "opened_at", "cause", "tenant_id"}) {
+            assertThat(canUpdateSuspension(column)).as("%s is the record", column).isFalse();
+        }
+        for (String column : new String[] {"closed_at", "closed_by_operator_id"}) {
+            assertThat(canUpdateSuspension(column)).as("%s closes it", column).isTrue();
+        }
+    }
+
+    private boolean canUpdateSuspension(String column) throws SQLException {
+        try (Connection connection = ownerConnection();
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT has_column_privilege(?, 'tenant_suspensions', ?, 'UPDATE')")) {
+            statement.setString(1, APP_ROLE);
+            statement.setString(2, column);
+            try (ResultSet rs = statement.executeQuery()) {
+                rs.next();
+                return rs.getBoolean(1);
+            }
+        }
+    }
+
     private boolean hasPrivilege(String table, String privilege) throws SQLException {
         try (Connection connection = ownerConnection();
                 PreparedStatement statement = connection.prepareStatement(
