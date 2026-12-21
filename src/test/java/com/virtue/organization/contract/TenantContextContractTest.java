@@ -79,6 +79,18 @@ class TenantContextContractTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("015 FR-023: an operator of Virtue is nobody in a gym: no staff, client or service route takes their token")
+    void operatorIsRefused() throws Exception {
+        String operator = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
+
+        for (String route : new String[] {"/api/v1/tenant/context", "/api/v1/tenant", "/api/v1/branches",
+                "/api/v1/configuration", "/internal/v1/tenants/" + UUID.randomUUID() + "/identity"}) {
+            int status = mockMvc.perform(get(route).header("Authorization", operator)).andReturn().getResponse().getStatus();
+            assertThat(status).as(route).isEqualTo(401);
+        }
+    }
+
+    @Test
     @DisplayName("no session is refused with 401")
     void noSessionIsRefused() throws Exception {
         int status = mockMvc.perform(get("/api/v1/tenant/context")).andReturn().getResponse().getStatus();
