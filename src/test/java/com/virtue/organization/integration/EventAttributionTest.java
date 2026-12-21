@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.virtue.organization.domain.tenant.Slug;
+import com.virtue.organization.domain.tenant.SuspensionCause;
 import com.virtue.organization.domain.tenant.Tenant;
 import com.virtue.organization.domain.tenant.TenantProvisioningService;
 import com.virtue.organization.domain.tenant.TenantSuspensionService;
@@ -69,7 +70,7 @@ class EventAttributionTest extends IntegrationTestBase {
     }
 
     @Test
-    @DisplayName("staff actions name the staff member from the session; operator actions name the system")
+    @DisplayName("staff actions name the staff member from the session; a service's name the system")
     void actorsAreAttributed() throws Exception {
         Tenant gym = provisioning.provision(new Slug("attr-" + UUID.randomUUID().toString().substring(0, 8)),
                 "Gym", null, null, "COP", "America/Bogota", new BigDecimal("50000"));
@@ -90,8 +91,8 @@ class EventAttributionTest extends IntegrationTestBase {
         mockMvc.perform(patch("/api/v1/tenant").header("Authorization", bearer)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Gym Norte\"}"));
 
-        // Operator work, outside any staff session: attributed to the system.
-        suspensions.suspend(gym.getId());
+        // A service's work, outside any staff session: attributed to the system.
+        suspensions.openCause(gym.getId(), SuspensionCause.SUBSCRIPTION);
 
         List<Map<String, Object>> all = events(gym.getId());
         List<Map<String, Object>> byStaff = all.stream()

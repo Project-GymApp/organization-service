@@ -81,12 +81,41 @@ class OperatorContractTest extends IntegrationTestBase {
     }
 
     @Test
+    @DisplayName("finding and reading a gym return exactly the fields the contract declares")
+    void consoleAnswersMatchTheirSchemas() throws Exception {
+        String gym = json.readTree(provision(shortSlug("read")).body()).get("tenantId").asString();
+        advance(UUID.fromString(gym));
+        try (var owner = ownerConnection(); var statement = owner.createStatement()) {
+            statement.execute("UPDATE tenants SET provisioning_state = 'COMPLETE', status = 'ACTIVE' WHERE id = '"
+                    + gym + "'");
+        }
+        String bearer = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
+
+        var detail = json.readTree(post("/" + gym + "/suspend", bearer, "{\"reason\":\"Contrato\"}").body());
+        assertThat(detail.propertyNames()).containsExactlyInAnyOrderElementsOf(declaredProperties("Tenant"));
+        assertThat(detail.get("suspensions").get(0).propertyNames())
+                .containsExactlyInAnyOrderElementsOf(declaredProperties("Suspension"));
+
+        var page = json.readTree(post("/search", bearer, "{\"tenantIds\":[\"" + gym + "\"]}").body());
+        assertThat(page.propertyNames()).containsExactlyInAnyOrderElementsOf(declaredProperties("TenantPage"));
+        assertThat(page.get("items").get(0).propertyNames())
+                .containsExactlyInAnyOrderElementsOf(declaredProperties("TenantSummary"));
+    }
+
+    private HttpResponse<String> post(String path, String bearer, String body) throws Exception {
+        return send(HttpRequest.newBuilder(URI.create(BASE + path))
+                .header("Content-Type", "application/json").header("Authorization", bearer)
+                .POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    @Test
     @DisplayName("every path the contract declares is served")
     void declaredPathsExist() {
         @SuppressWarnings("unchecked")
         Map<String, Object> paths = (Map<String, Object>) contract().get("paths");
         assertThat(paths.keySet()).containsExactlyInAnyOrder(
                 "/operator/v1/tenants",
+                "/operator/v1/tenants/search",
                 "/operator/v1/tenants/{tenantId}",
                 "/operator/v1/tenants/{tenantId}/owner",
                 "/operator/v1/tenants/{tenantId}/complete",
