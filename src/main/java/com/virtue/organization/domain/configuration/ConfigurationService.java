@@ -3,11 +3,13 @@ package com.virtue.organization.domain.configuration;
 import com.virtue.organization.domain.DomainException;
 import com.virtue.organization.events.DomainEvent;
 import com.virtue.organization.events.OutboxWriter;
+import com.virtue.organization.persistence.TenantScope;
 import com.virtue.organization.security.TenantContext;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,14 +18,23 @@ public class ConfigurationService {
 
     private final ConfigurationRepository configurations;
     private final OutboxWriter outbox;
+    private final TenantScope scope;
 
-    public ConfigurationService(ConfigurationRepository configurations, OutboxWriter outbox) {
+    public ConfigurationService(ConfigurationRepository configurations, OutboxWriter outbox,
+            TenantScope scope) {
         this.configurations = configurations;
         this.outbox = outbox;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
     public Configuration current() {
+        return require();
+    }
+
+    @Transactional(readOnly = true)
+    public Configuration of(UUID tenantId) {
+        scope.adopt(tenantId);
         return require();
     }
 

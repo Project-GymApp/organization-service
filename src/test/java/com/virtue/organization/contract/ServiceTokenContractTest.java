@@ -38,6 +38,10 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                         "organization:tenant-by-slug", "organization:tenant-status", 404),
                 new Contract("C18", "/internal/v1/tenants/" + TENANT + "/identity",
                         "organization:tenant-identity", "organization:tenant-by-slug", 404),
+                new Contract("C37", "/internal/v1/tenants/by-slug/no-such-gym/page",
+                        "organization:public-page", "organization:tenant-by-slug", 404),
+                new Contract("C38", "/internal/v1/tenants/" + TENANT + "/configuration",
+                        "organization:configuration-read", "organization:tenant-identity", 404),
                 new Contract("C23", "/internal/v1/branches",
                         "organization:branches-list", "organization:tenant-identity", 200));
     }
