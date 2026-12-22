@@ -23,7 +23,8 @@ row-level security policy.
 | 8081 | `/api/v1` (staff), `/internal/v1/branches`, `/internal/v1/configuration` (C5, C6) | Staff session token, verified locally |
 | 8081 | `/internal/v1/tenants/**` (C7, C7a, C18) | Service token from Auth for `organization` with the contract's scope (001 C21), verified locally |
 | 8081 | `GET /internal/v1/branches` (C23, 009: every branch, by name, for Reporting) | Service token with `organization:branches-list` and `X-Virtue-Tenant-Id` |
-| 9081 | `/operator/v1` — provisioning and suspension | Static operator credential |
+| 9081 | `/operator/v1` — finding gyms, suspending and lifting (015) | An operator's token from Virtue's console, verified locally; or the server's static credential, never both |
+| 9081 | `/operator/v1` — provisioning | The server's static credential only |
 
 **Service tokens (001 C21).** The two kinds of token are never interchangeable: a
 session is refused on a tenant contract, a service token everywhere else. This
@@ -37,8 +38,13 @@ still starts; owner and manager assignment are refused, as if People were down.
 
 **The operator port must never be published.** It is a separate port precisely so
 that "not publicly exposed" is an infrastructure decision rather than a
-configuration one. It refuses any request carrying a staff session token,
-whatever permissions that token holds.
+configuration one. Only the console's origin forwards to it, and only `/operator/v1/`,
+without any `X-Operator-Credential` a browser sends. It refuses staff, client and
+service tokens, whatever they grant.
+
+Suspending needs a reason, and the record keeps it with who suspended and who lifted.
+Neither reaches the gym: its events say `VIRTUE`. Lifting removes only Virtue's own
+suspension; a gym whose subscription is cancelled stays closed.
 
 ## Two database roles, and why it matters
 
