@@ -17,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class SlugUniquenessTest extends IntegrationTestBase {
 
-    /** Fresh each run: the test database may be kept between runs. */
     private final String run = UUID.randomUUID().toString().substring(0, 8);
 
     @Autowired

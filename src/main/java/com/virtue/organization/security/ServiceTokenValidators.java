@@ -14,13 +14,8 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.JwtTypeValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 
-/**
- * What makes a token a service token for this service, what makes one a staff
- * session, and what makes one an operator's. None is ever taken for another.
- */
 public final class ServiceTokenValidators {
 
-    /** This service's id: the {@code aud} every service token for it carries. */
     public static final String AUDIENCE = "organization";
 
     private static final String TOKEN_USE = "token_use";
@@ -28,7 +23,6 @@ public final class ServiceTokenValidators {
     private ServiceTokenValidators() {
     }
 
-    /** typ, issuer, token_use, audience, expiry with 30 s of skew. */
     public static OAuth2TokenValidator<Jwt> serviceToken(String issuer) {
         JwtTypeValidator type = new JwtTypeValidator("svc+jwt");
         type.setAllowEmpty(false);
@@ -40,10 +34,6 @@ public final class ServiceTokenValidators {
                 new JwtAudienceValidator(AUDIENCE));
     }
 
-    /**
-     * An operator's token from Virtue's console (015): it lasts 45 seconds, so 10 of
-     * skew, and it carries nothing of a gym's session or of a service.
-     */
     public static OAuth2TokenValidator<Jwt> operatorSession(String issuer) {
         JwtTypeValidator type = new JwtTypeValidator("op+jwt");
         type.setAllowEmpty(false);
@@ -62,10 +52,6 @@ public final class ServiceTokenValidators {
                                 new OAuth2Error("invalid_token", "Not an operator's token", null)));
     }
 
-    /**
-     * Spring's defaults, no {@code token_use} (a session never carries one), and a
-     * {@code staff} claim: a client session (013 R-902) is not a staff session.
-     */
     public static OAuth2TokenValidator<Jwt> session() {
         return new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefault(),
@@ -75,10 +61,6 @@ public final class ServiceTokenValidators {
                                 new OAuth2Error("invalid_token", "Not a staff session", null)));
     }
 
-    /**
-     * A staff session, or a client session (013): a {@code client} claim and no
-     * {@code staff}, {@code perms} or {@code token_use}. Only for what a client may read.
-     */
     public static OAuth2TokenValidator<Jwt> anySession() {
         OAuth2TokenValidator<Jwt> staff = session();
         return new DelegatingOAuth2TokenValidator<>(

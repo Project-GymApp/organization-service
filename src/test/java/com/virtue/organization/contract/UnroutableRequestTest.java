@@ -15,11 +15,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * A request no operation serves is the caller's mistake, not a failure of this
- * service: an unknown path, a method the path does not accept and an id that is
- * not a UUID each answer with their own 4xx problem, never 500.
- */
 class UnroutableRequestTest extends IntegrationTestBase {
 
     @LocalServerPort

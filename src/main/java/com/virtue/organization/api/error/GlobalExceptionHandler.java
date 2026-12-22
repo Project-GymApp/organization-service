@@ -19,7 +19,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-/** Renders every failure as RFC 9457 problem details with a correlation id. */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -64,7 +63,6 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    /** A missing body, or one that is not the JSON expected. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handle(HttpMessageNotReadableException e, HttpServletRequest request) {
         return problem(HttpStatus.BAD_REQUEST, "Validation failed",
@@ -112,7 +110,6 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception e, HttpServletRequest request) {
-        // Logged but never returned: an internal message can leak schema or tenant detail.
         log.error("Unhandled failure on {}", request.getRequestURI(), e);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error",
                 "The request could not be completed.", null, request);

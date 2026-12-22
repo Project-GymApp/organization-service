@@ -67,7 +67,6 @@ public class Branch {
         return branch;
     }
 
-    /** @return the names of the fields that changed - never their values */
     public List<String> update(String name, String address, String city, String email,
             String phone, Integer capacity) {
         List<String> changed = new ArrayList<>();
@@ -101,10 +100,6 @@ public class Branch {
         return changed;
     }
 
-    /**
-     * Always succeeds. Clients and staff still naming this branch keep the
-     * assignment.
-     */
     public void deactivate() {
         this.status = BranchStatus.INACTIVE;
         touch();
@@ -115,7 +110,6 @@ public class Branch {
         touch();
     }
 
-    /** Confirmation happens in the caller and is never repeated, so history stays fixed. */
     public void assignManager(UUID staffId) {
         this.managerStaffId = staffId;
         touch();

@@ -3,7 +3,6 @@ package com.virtue.organization.api.error;
 import java.net.URI;
 import org.springframework.http.HttpStatus;
 
-/** A failure outside the business rules: bad input at the edge, or a peer that did not answer. */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;

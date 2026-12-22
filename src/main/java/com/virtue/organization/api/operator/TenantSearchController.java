@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Finding a gym and reading it, on the operator port. */
 @RestController
 @RequestMapping("/operator/v1/tenants")
 public class TenantSearchController {
@@ -23,7 +22,6 @@ public class TenantSearchController {
         this.directory = directory;
     }
 
-    /** A POST because the list of gyms does not fit in an address. */
     @PostMapping("/search")
     public Page<TenantSummaryResponse> search(@Valid @RequestBody SearchTenantsRequest request) {
         PageRequest page = PageRequest.of(request.limit(), request.cursor());

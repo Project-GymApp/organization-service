@@ -4,12 +4,6 @@ import com.virtue.organization.domain.DomainException;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/**
- * A tenant's short code, typed at sign-in to say which gym is signing in.
- *
- * <p>Needed because email is unique only within a gym, so the same person may be
- * registered at two and email alone cannot identify which.
- */
 public record Slug(String value) {
 
     private static final Pattern VALID = Pattern.compile("^[a-zA-Z0-9][a-zA-Z0-9-]{1,38}[a-zA-Z0-9]$");

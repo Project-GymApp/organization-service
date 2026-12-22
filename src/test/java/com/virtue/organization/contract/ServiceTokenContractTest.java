@@ -15,11 +15,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
-/**
- * The tenant endpoints Auth calls, and the every-branch read, answer only a
- * service token for this service carrying that endpoint's scope; no service token
- * stands in for a staff session.
- */
 class ServiceTokenContractTest extends IntegrationTestBase {
 
     private static final UUID TENANT = UUID.randomUUID();
@@ -43,13 +38,11 @@ class ServiceTokenContractTest extends IntegrationTestBase {
                         "organization:tenant-by-slug", "organization:tenant-status", 404),
                 new Contract("C18", "/internal/v1/tenants/" + TENANT + "/identity",
                         "organization:tenant-identity", "organization:tenant-by-slug", 404),
-                // Every branch of an unknown gym: simply none.
                 new Contract("C23", "/internal/v1/branches",
                         "organization:branches-list", "organization:tenant-identity", 200));
     }
 
     private int status(String path, String token) throws Exception {
-        // Harmless on the tenant endpoints, which name their tenant in the path.
         var request = get(path).header(InternalTenantHeaderFilter.TENANT_HEADER, TENANT.toString());
         if (token != null) {
             request.header("Authorization", "Bearer " + token);
@@ -79,7 +72,6 @@ class ServiceTokenContractTest extends IntegrationTestBase {
         assertThat(status(contract.path(),
                 TestTokens.forService("organization", 300, contract.otherScope())))
                 .as("missing scope").isEqualTo(403);
-        // Unknown gym: the contract's own answer, not a refusal.
         assertThat(status(contract.path(),
                 TestTokens.forService("organization", 300, contract.scope())))
                 .as("right token").isEqualTo(contract.answer());

@@ -8,16 +8,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * All called by Auth.
- *
- * <p>The by-slug lookup turns the short code a staff member types into a tenant.
- * Auth converts an unknown code into the same response as invalid credentials, so
- * the sign-in form cannot be used to discover which gyms exist.
- *
- * <p>The identity names the gym a message is from. Auth holds no tenant name, so
- * without it no activation, recovery or password-changed message can be sent.
- */
 @RestController
 @RequestMapping("/internal/v1/tenants")
 public class InternalTenantController {
@@ -37,7 +27,6 @@ public class InternalTenantController {
         }
     }
 
-    /** The name and short code only - no contact details, no branding. */
     public record TenantIdentityResponse(String tenantId, String name, String slug) {
     }
 

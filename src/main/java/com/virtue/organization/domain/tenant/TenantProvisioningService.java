@@ -17,13 +17,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Provisions gyms as a sequence of idempotent steps rather than one transaction.
- *
- * <p>A tenant needs an owner and the owner is a person inside that tenant, which
- * across a service boundary cannot be atomic. There is no rollback: an
- * interrupted provisioning leaves an unusable tenant and a retry resumes.
- */
 @Service
 public class TenantProvisioningService {
 
@@ -64,7 +57,6 @@ public class TenantProvisioningService {
         return tenant;
     }
 
-    /** A gym created for a sign-up: the create replays on its own key and is refused for any other. */
     public record Provisioned(Tenant tenant, boolean created) {
     }
 
@@ -89,7 +81,6 @@ public class TenantProvisioningService {
         return new Provisioned(tenant, true);
     }
 
-    /** Organization's own rules, one answer, nothing about any gym. */
     @Transactional(readOnly = true)
     public boolean slugUsable(String candidate) {
         try {
@@ -99,7 +90,6 @@ public class TenantProvisioningService {
         }
     }
 
-    /** People is asked between two short transactions, so none is open while it answers. */
     public Tenant assignOwner(UUID tenantId, UUID staffId) {
         transactions.executeWithoutResult(status -> require(tenantId));
         StaffSummary staff = peopleClient.confirmActiveStaff(tenantId, staffId)
@@ -113,7 +103,6 @@ public class TenantProvisioningService {
         });
     }
 
-    /** The completing write: owner and subscription were already confirmed by the caller. */
     @Transactional
     public Tenant completeWithOwner(UUID tenantId, UUID ownerUserId) {
         Tenant tenant = require(tenantId);
@@ -148,7 +137,6 @@ public class TenantProvisioningService {
         throw slugTaken();
     }
 
-    /** Says nothing about the gym holding the code: not its name, state or existence. */
     private DomainException slugTaken() {
         return new DomainException(DomainException.Reason.SLUG_TAKEN, "Short code unavailable",
                 "That short code is already in use.");

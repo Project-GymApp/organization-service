@@ -11,25 +11,16 @@ import org.springframework.data.repository.query.Param;
 
 public interface TenantRepository extends JpaRepository<Tenant, UUID> {
 
-    /** Matches the {@code lower(slug)} unique index; Auth calls this at sign-in. */
     @Query("SELECT t FROM Tenant t WHERE lower(t.slug) = lower(:slug)")
     Optional<Tenant> findBySlugIgnoringCase(@Param("slug") String slug);
 
     @Query("SELECT count(t) > 0 FROM Tenant t WHERE lower(t.slug) = lower(:slug)")
     boolean existsBySlugIgnoringCase(@Param("slug") String slug);
 
-    /** Held while a suspension opens or closes, so its state always matches the open causes. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT t FROM Tenant t WHERE t.id = :id")
     Optional<Tenant> findLocked(@Param("id") UUID id);
 
-    /**
-     * Name or short code containing the text, without case or accents: decomposed
-     * first, so lower-casing meets plain letters whatever the database's locale.
-     * {@code strpos} and not {@code LIKE}: % and _ are ordinary characters.
-     *
-     * @param ids gyms as a PostgreSQL array literal, or null for any
-     */
     @Query(nativeQuery = true, value = """
             SELECT t.* FROM tenants t
             WHERE (CAST(:text AS text) IS NULL OR strpos(

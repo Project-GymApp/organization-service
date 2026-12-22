@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** An operator finds a gym, sees it, suspends it with a reason and lifts that (015, US6). */
 class OperatorGymsTest extends IntegrationTestBase {
 
     private static final String BASE = "http://localhost:" + OPERATOR_PORT + "/operator/v1/tenants";
@@ -27,7 +26,6 @@ class OperatorGymsTest extends IntegrationTestBase {
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper();
     private final UUID operator = UUID.randomUUID();
-    /** In every name of this test, so another test's gyms never answer its searches. */
     private final String mark = UUID.randomUUID().toString().substring(0, 8);
 
     private record Answer(int status, JsonNode body) {
@@ -59,7 +57,6 @@ class OperatorGymsTest extends IntegrationTestBase {
         return found;
     }
 
-    /** What a search finds among this test's own gyms. */
     private List<String> matches(String text) throws Exception {
         return names(json.writeValueAsString(java.util.Map.of("text", text)))
                 .stream().filter(name -> name.endsWith(mark)).toList();
@@ -145,7 +142,6 @@ class OperatorGymsTest extends IntegrationTestBase {
         for (int i = 0; i < 5; i++) {
             gym("Gym " + i, "ACTIVE");
         }
-        // Two created at the same instant fall on either side of a page's end.
         owner("UPDATE tenants SET created_at = now() - interval '1 hour' WHERE name IN ('Gym 2 " + mark
                 + "', 'Gym 3 " + mark + "')");
 

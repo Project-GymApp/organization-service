@@ -18,7 +18,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
 
-/** {@code GET /api/v1/tenant/context}: the gym's name, currency and timezone for any staff session. */
 class TenantContextContractTest extends IntegrationTestBase {
 
     private final ObjectMapper json = new ObjectMapper();

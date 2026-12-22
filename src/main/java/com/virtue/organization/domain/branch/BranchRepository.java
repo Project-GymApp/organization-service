@@ -8,10 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/**
- * Every query is additionally constrained by the row-level security policy, so
- * none of these can reach another tenant even without a tenant predicate.
- */
 public interface BranchRepository extends JpaRepository<Branch, UUID> {
 
     @Query("SELECT count(b) > 0 FROM Branch b WHERE lower(b.name) = lower(:name)")

@@ -37,13 +37,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
-/**
- * The staff check against People carries a service token from Auth.
- *
- * <p>One stand-in serves both ends and checks each as the real one would: Auth
- * verifies this service's client assertion, People verifies the token Auth
- * issued. Neither trusts anything it was not shown.
- */
 class PeopleServiceTokenTest {
 
     private static final String KID = "k1";
@@ -125,8 +118,6 @@ class PeopleServiceTokenTest {
         assertThat(issued.get()).isZero();
     }
 
-    // --- Auth: obtaining a token ------------------------------------------------
-
     private static void token(HttpExchange exchange) throws IOException {
         Map<String, String> form = form(new String(
                 exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
@@ -163,8 +154,6 @@ class PeopleServiceTokenTest {
             return false;
         }
     }
-
-    // --- People: verifying it ---------------------------------------------------
 
     private static void staffActive(HttpExchange exchange) throws IOException {
         String authorization = exchange.getRequestHeaders().getFirst("Authorization");

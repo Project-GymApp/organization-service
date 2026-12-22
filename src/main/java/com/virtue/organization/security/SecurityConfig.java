@@ -26,13 +26,6 @@ import org.springframework.security.oauth2.server.resource.web.authentication.Be
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
-/**
- * Two surfaces on two ports: staff tokens on the application port; an operator's
- * token from the console, or the server's credential, on the operator one.
- *
- * <p>Separate ports rather than a path prefix, so one misconfigured route cannot
- * put tenant provisioning on the internet.
- */
 @Configuration
 @EnableConfigurationProperties({JwtProperties.class, OperatorProperties.class})
 @EnableMethodSecurity
@@ -69,27 +62,17 @@ public class SecurityConfig {
                 .addFilterBefore(new OperatorAuthenticationFilter(operatorProperties.credential(), operatorTokens),
                         UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        // Creating a gym by hand is the server's: the console never does it.
                         .requestMatchers(HttpMethod.POST, "/operator/v1/tenants",
                                 "/operator/v1/tenants/*/complete")
                                 .hasRole(OperatorAuthenticationFilter.SERVER)
                         .requestMatchers(HttpMethod.PUT, "/operator/v1/tenants/*/owner")
                                 .hasRole(OperatorAuthenticationFilter.SERVER)
                         .anyRequest().hasRole(OperatorAuthenticationFilter.OPERATOR))
-                // One answer for whoever may not enter, as on every operator port.
                 .exceptionHandling(e -> e.accessDeniedHandler(
                         (request, response, denied) -> response.setStatus(401)))
                 .build();
     }
 
-    /**
-     * The tenant endpoints Auth calls before any session exists, each verified
-     * as a service token from Auth.
-     *
-     * <p>Its own decoder, not a bean: Boot's resource server takes the single
-     * {@link JwtDecoder} bean as the session decoder. Authorities come from the
-     * token's {@code scope}, prefixed {@code SCOPE_} by Spring's default converter.
-     */
     @Bean
     @Order(2)
     public SecurityFilterChain internalTenantFilterChain(HttpSecurity http) throws Exception {
@@ -101,7 +84,6 @@ public class SecurityConfig {
                 .cors(cors -> cors.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Slug check first: "slug-check/status" must not be read as a gym's status.
                         .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/slug-check/*")
                                 .hasAuthority("SCOPE_organization:slug-check")
                         .requestMatchers(HttpMethod.POST, "/internal/v1/tenants")
@@ -123,11 +105,6 @@ public class SecurityConfig {
                 .build();
     }
 
-    /**
-     * Every branch of a gym, for Reporting: a service token naming the gym in
-     * {@code X-Virtue-Tenant-Id}. The single branch ({@code /internal/v1/branches/{id}})
-     * keeps the staff session and is not matched here.
-     */
     @Bean
     @Order(2)
     public SecurityFilterChain internalBranchListFilterChain(HttpSecurity http) throws Exception {
@@ -142,16 +119,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth.anyRequest()
                         .hasAuthority("SCOPE_organization:branches-list"))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
-                // After authorization, so a caller without a token is told 401
-                // rather than which header it forgot.
                 .addFilterAfter(new InternalTenantHeaderFilter(), AuthorizationFilter.class)
                 .build();
     }
 
-    /**
-     * The gym's name, currency and timezone: the one route a client session (013) may
-     * also read, so the client area always names its gym (FR-025). No permission.
-     */
     @Bean
     @Order(3)
     public SecurityFilterChain contextFilterChain(HttpSecurity http,
@@ -192,15 +163,10 @@ public class SecurityConfig {
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter())))
-                // After the bearer token is authenticated, not after the form
-                // login filter, which a resource server chain does not contain:
-                // anchoring there runs this before the token is verified and
-                // leaves the tenant unset for every request.
                 .addFilterAfter(tenantFilter, BearerTokenAuthenticationFilter.class)
                 .build();
     }
 
-    /** Verified locally, never by calling Auth, so an Auth outage cannot stop this service. */
     @Bean
     public JwtDecoder jwtDecoder() throws Exception {
         NimbusJwtDecoder sessions = decoder();
@@ -208,7 +174,6 @@ public class SecurityConfig {
         return sessions;
     }
 
-    /** RS256 against Auth's key set, or the configured key in tests; validators are the caller's. */
     private NimbusJwtDecoder decoder() throws Exception {
         String jwksUri = jwtProperties.jwksUri();
         if (jwksUri != null && !jwksUri.isBlank()) {
@@ -216,7 +181,6 @@ public class SecurityConfig {
         }
         String publicKey = jwtProperties.publicKey();
         if (publicKey == null || publicKey.isBlank()) {
-            // Fail at startup rather than accept unverifiable tokens later.
             throw new IllegalStateException(
                     "No token verification key configured: set virtue.security.jwt.jwks-uri "
                             + "or virtue.security.jwt.public-key");

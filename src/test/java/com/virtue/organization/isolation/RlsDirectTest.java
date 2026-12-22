@@ -15,18 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Proves the isolation mechanism is the <em>database</em>, not the application.
- *
- * <p>Every query here is issued over a raw JDBC connection as the restricted
- * application role, bypassing Spring, the repositories and the tenant-scoped
- * datasource entirely. If isolation depended on application code, these tests
- * would return data. They must return nothing.
- *
- * <p>This is the single most important test in the repository:
- * every later Virtue service copies this mechanism, so a failure here would
- * propagate to all of them.
- */
 class RlsDirectTest extends IntegrationTestBase {
 
     private static final UUID TENANT_A = IsolationFixtures.TENANT_A;
@@ -34,9 +22,6 @@ class RlsDirectTest extends IntegrationTestBase {
 
     @BeforeEach
     void seedTwoTenants() throws SQLException {
-        // Seeded as the owner, because the policies would otherwise refuse the
-        // very rows the test needs. Idempotent, because the whole suite shares
-        // one database and every class seeds the same two gyms.
         try (Connection connection = ownerConnection()) {
             IsolationFixtures.seed(connection);
             insertConfiguration(connection, TENANT_A);
@@ -51,7 +36,6 @@ class RlsDirectTest extends IntegrationTestBase {
                 Statement statement = connection.createStatement();
                 ResultSet rs = statement.executeQuery("SELECT count(*) FROM branches")) {
             rs.next();
-            // Fails closed. An empty result is safe; the whole table is not.
             assertThat(rs.getInt(1)).isZero();
         }
     }
@@ -93,9 +77,6 @@ class RlsDirectTest extends IntegrationTestBase {
                 statement.execute("BEGIN");
                 statement.execute("SELECT set_config('virtue.tenant_id', 'not-a-uuid', true)");
             }
-            // A blank setting is tolerated and means "no tenant" (V6), but a
-            // genuinely malformed value must still fail the query rather than
-            // degrade into matching everything.
             assertThatThrownBy(() -> {
                 try (Statement statement = connection.createStatement()) {
                     statement.executeQuery("SELECT count(*) FROM branches");

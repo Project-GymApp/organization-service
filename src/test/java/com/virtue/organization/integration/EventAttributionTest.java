@@ -26,11 +26,6 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Every event names its actor as the shared envelope requires, and update events say which fields changed - never their
- * values. Audit sets aside an event that fails either, so a gap here is a gap in
- * every gym's trail.
- */
 class EventAttributionTest extends IntegrationTestBase {
 
     @Autowired
@@ -91,7 +86,6 @@ class EventAttributionTest extends IntegrationTestBase {
         mockMvc.perform(patch("/api/v1/tenant").header("Authorization", bearer)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Gym Norte\"}"));
 
-        // A service's work, outside any staff session: attributed to the system.
         suspensions.openCause(gym.getId(), SuspensionCause.SUBSCRIPTION);
 
         List<Map<String, Object>> all = events(gym.getId());
@@ -127,10 +121,8 @@ class EventAttributionTest extends IntegrationTestBase {
                 .andReturn().getResponse().getContentAsString();
         String branchId = (String) json.readValue(created, Map.class).get("branchId");
 
-        // city repeats its current value: only phone changed.
         mockMvc.perform(patch("/api/v1/branches/" + branchId).header("Authorization", bearer)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"city\":\"Cali\",\"phone\":\"+57 300\"}"));
-        // Nothing changes at all.
         mockMvc.perform(patch("/api/v1/branches/" + branchId).header("Authorization", bearer)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"city\":\"Cali\"}"));
         mockMvc.perform(patch("/api/v1/tenant").header("Authorization", bearer)

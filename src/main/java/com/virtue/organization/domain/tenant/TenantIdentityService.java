@@ -9,13 +9,6 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The gym's own view of itself: name, logo, contact details.
- *
- * <p>The short code, status and provisioning state are not editable here. A gym
- * cannot rename its short code or change its own status; both belong to the
- * operator surface.
- */
 @Service
 public class TenantIdentityService {
 

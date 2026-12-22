@@ -11,23 +11,10 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Catches the failure this service is most likely to suffer later: someone adds
- * a tenant-scoped table and forgets its policy.
- *
- * <p>The table would work perfectly in every functional test and leak silently in
- * production. This test is the only thing that would notice.
- */
 class SchemaAuditTest extends IntegrationTestBase {
 
-    /** Tables holding tenant data. Anything added here must carry a policy. */
     private static final List<String> TENANT_SCOPED = List.of("branches", "configurations");
 
-    /**
-     * Deliberately unscoped: tenants and their suspensions are read before any
-     * tenant context exists (sign-in, operator work), and the relay drains every
-     * tenant's outbox rows.
-     */
     private static final List<String> DELIBERATELY_UNSCOPED = List.of("tenants", "tenant_suspensions", "outbox");
 
     @Test

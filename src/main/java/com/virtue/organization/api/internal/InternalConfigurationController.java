@@ -7,13 +7,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Branding and preferences are omitted: they are not other services' business,
- * and what other services are given stays narrower than the model.
- *
- * <p>Membership and Billing copies the enrollment fee into each enrollment, so a
- * later change here cannot alter what was already recorded.
- */
 @RestController
 @RequestMapping("/internal/v1/configuration")
 public class InternalConfigurationController {

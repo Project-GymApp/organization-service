@@ -1,6 +1,5 @@
 package com.virtue.organization.domain.tenant;
 
-/** Advances one way only; each step is idempotent so an interrupted sequence resumes. */
 public enum ProvisioningState {
 
     TENANT_CREATED,

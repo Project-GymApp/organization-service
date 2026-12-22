@@ -57,10 +57,6 @@ public class BranchService {
         return branch;
     }
 
-    /**
-     * Never consults People and never fails because People is unavailable: this
-     * service does not depend on another to change its own data.
-     */
     @Transactional
     public Branch deactivate(UUID branchId) {
         Branch branch = require(branchId);
@@ -77,7 +73,6 @@ public class BranchService {
         return branch;
     }
 
-    /** People is asked between two short transactions, so none is open while it answers. */
     public Branch assignManager(UUID branchId, UUID staffId) {
         transactions.executeWithoutResult(status -> require(branchId));
         StaffSummary staff = peopleClient.confirmActiveStaff(TenantContext.require(), staffId)
@@ -93,13 +88,11 @@ public class BranchService {
         });
     }
 
-    /** One row past {@code limit}, so the caller can tell whether another page follows. */
     @Transactional(readOnly = true)
     public List<Branch> list(BranchStatus status, UUID after, int limit) {
         return branches.page(status, after, Limit.of(limit + 1));
     }
 
-    /** Every branch of the tenant, open and closed, by name. */
     @Transactional(readOnly = true)
     public List<Branch> allByName() {
         return branches.findAll(org.springframework.data.domain.Sort.by("name", "id"));

@@ -17,18 +17,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Authenticates the operator surface: an operator's token from the console, or the
- * server's own credential. One at a time: a request carrying both is refused.
- *
- * <p>A gym's session is refused outright, whatever permissions it carries: the
- * decoder takes nothing but an operator's token.
- */
 public class OperatorAuthenticationFilter extends OncePerRequestFilter {
 
-    /** Anyone acting for Virtue. */
     static final String OPERATOR = "OPERATOR";
-    /** The server's credential alone, for what the console never does. */
     static final String SERVER = "SERVER";
 
     private static final String OPERATOR_HEADER = "X-Operator-Credential";
@@ -47,8 +38,6 @@ public class OperatorAuthenticationFilter extends OncePerRequestFilter {
             FilterChain chain) throws ServletException, IOException {
         Authentication operator = authenticate(request);
         if (operator == null) {
-            // setStatus, not sendError: an error dispatch re-enters the security
-            // chain and is denied there as 403, hiding the real reason.
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             return;
         }
@@ -86,7 +75,6 @@ public class OperatorAuthenticationFilter extends OncePerRequestFilter {
                         Arrays.stream(roles).map("ROLE_"::concat).toList()));
     }
 
-    /** Constant-time: a timing difference leaks the credential a character at a time. */
     private boolean isServer(String presented) {
         return expected.length > 0
                 && MessageDigest.isEqual(expected, presented.getBytes(StandardCharsets.UTF_8));

@@ -9,14 +9,6 @@ import java.util.UUID;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * Establishes the tenant for a service-token call that names it in
- * {@code X-Virtue-Tenant-Id}: the caller has no session to forward.
- *
- * <p>Not a bean, so Boot does not register it on every request: it runs only in
- * the chain that verified the service token. The header is required: answering
- * without it would mean answering across tenants.
- */
 public class InternalTenantHeaderFilter extends OncePerRequestFilter {
 
     public static final String TENANT_HEADER = "X-Virtue-Tenant-Id";
@@ -28,7 +20,6 @@ public class InternalTenantHeaderFilter extends OncePerRequestFilter {
         try {
             tenantId = UUID.fromString(request.getHeader(TENANT_HEADER));
         } catch (IllegalArgumentException | NullPointerException e) {
-            // Written directly: sendError re-enters the security chain and answers 401.
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             response.setContentType("application/problem+json");
             response.getWriter().write("{\"type\":\"https://virtue.app/errors/validation-failed\","

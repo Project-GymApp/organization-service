@@ -25,11 +25,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The service-token forms of the operator's provisioning steps, so Platform
- * Subscription's self sign-up never holds an operator credential. Scopes are
- * enforced in SecurityConfig, one per endpoint.
- */
 @RestController
 @RequestMapping("/internal/v1/tenants")
 public class InternalProvisioningController {
@@ -55,7 +50,6 @@ public class InternalProvisioningController {
         this.suspensions = suspensions;
     }
 
-    /** 201 on the first call for a key, 200 on a repeat; 409 for a code held by anyone else. */
     @PostMapping
     public ResponseEntity<TenantProvisioningResponse> create(
             @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String key,

@@ -35,25 +35,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
-/**
- * Service tokens this service presents to others, obtained
- * from Auth with OAuth 2.0 client credentials and a {@code private_key_jwt}
- * assertion signed by this service's own key.
- *
- * <p>Spring Security does the work: it signs the assertion ({@code iss} and
- * {@code sub} this client id, {@code aud} the token URI, a fresh {@code jti},
- * 60 seconds), caches the token and renews it a minute before it expires. Only
- * the {@code audience} parameter Auth requires is added here.
- *
- * <p>With no key configured the service still starts, and every
- * call needing a token is refused as if its target were unreachable.
- */
 @Component
 public class ServiceCredentials {
 
     private static final Logger log = LoggerFactory.getLogger(ServiceCredentials.class);
 
-    /** Each peer's audience and the scope Auth grants this service there. */
     private static final String PEOPLE = "people";
     private static final String PEOPLE_SCOPE = "people:staff-active";
     private static final String SUBSCRIPTION = "platform-subscription";
@@ -98,8 +84,6 @@ public class ServiceCredentials {
         requestFactory.setReadTimeout(timeout);
         RestClientClientCredentialsTokenResponseClient tokens =
                 new RestClientClientCredentialsTokenResponseClient();
-        // Spring's default client plus a timeout: the same converters and error
-        // handler, so an OAuth error from Auth still reads as one.
         tokens.setRestClient(RestClient.builder()
                 .requestFactory(requestFactory)
                 .messageConverters(converters -> {
@@ -126,17 +110,10 @@ public class ServiceCredentials {
         this.manager = manager;
     }
 
-    /**
-     * A bearer token for People's contracts.
-     *
-     * @throws IllegalStateException when none can be obtained: no key, Auth
-     *     unreachable, or Auth refused this service
-     */
     public String forPeople() {
         return token(PEOPLE);
     }
 
-    /** A bearer token for Platform Subscription. Same failure rules as {@link #forPeople()}. */
     public String forSubscription() {
         return token(SUBSCRIPTION);
     }
@@ -145,8 +122,6 @@ public class ServiceCredentials {
         if (manager == null) {
             throw new IllegalStateException("No service key configured");
         }
-        // One fixed principal: the token is this service's, not the staff
-        // member's whose request happens to need it.
         OAuth2AuthorizedClient client = manager.authorize(OAuth2AuthorizeRequest
                 .withClientRegistrationId(registrationId).principal(clientId).build());
         if (client == null) {
@@ -162,7 +137,6 @@ public class ServiceCredentials {
         return parameters;
     }
 
-    /** Base64 PKCS#8, as {@code virtue.security.jwt.public-key} is base64 X.509. */
     private static JWK rsaKey(String keyId, String privateKey) throws Exception {
         byte[] der = Base64.getDecoder().decode(privateKey
                 .replace("-----BEGIN PRIVATE KEY-----", "")

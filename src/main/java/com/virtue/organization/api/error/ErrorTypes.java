@@ -2,7 +2,6 @@ package com.virtue.organization.api.error;
 
 import java.net.URI;
 
-/** Stable {@code type} URIs for the problem details this service returns. */
 public final class ErrorTypes {
 
     private static final String BASE = "https://virtue.app/errors/";

@@ -19,17 +19,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
-/**
- * Every operator route that changes a gym leaves one record naming who did it (015 FR-032, SC-006), and no
- * operator answer carries data of a gym's people or money (FR-035, SC-007). The routes and the fields come
- * from the document, so a new one fails here until it is accounted for.
- */
 @SuppressWarnings("unchecked")
 class OperatorActionsTest extends IntegrationTestBase {
 
     private static final String BASE = "/operator/v1/tenants";
 
-    /** The server's shared credential alone, which names no one. */
     private static final Set<String> SERVER_ONLY =
             Set.of("post " + BASE, "put " + BASE + "/{tenantId}/owner", "post " + BASE + "/{tenantId}/complete");
     private static final Set<String> ONLY_ASKS = Set.of("post " + BASE + "/search");
@@ -119,7 +113,6 @@ class OperatorActionsTest extends IntegrationTestBase {
                 .containsExactlyInAnyOrder("email", "phone");
     }
 
-    /** The name of every field under a node, following references. No schema here refers to itself. */
     private void collect(Object node, Set<String> fields) {
         if (node instanceof List<?> list) {
             list.forEach(part -> collect(part, fields));

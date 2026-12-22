@@ -21,40 +21,11 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-/**
- * Authenticated as gym A, attempt every
- * operation this service offers against gym B's identifiers, and require every
- * attempt to fail.
- *
- * <h2>It grows with the surface</h2>
- * Each tenant-facing operation is appended to {@link #operations()} as it is
- * built. Auditing isolation once at the end would mean discovering a leak after
- * everything already depends on the shape that caused it.
- *
- * <h2>Why it skips rather than passes while empty</h2>
- * The operator surface is not tenant-scoped, so it adds nothing here. An empty
- * list would make these tests pass while proving nothing, and a green test that
- * asserts nothing is worse than a visibly skipped one.
- *
- * <h2>The gym's own records</h2>
- * The configuration and the gym's identity take no identifier: they are the
- * session's gym, whoever asks. There is nothing of B's to name, so they cannot
- * answer 404; what they must do instead is act on A and leave B exactly as it
- * was ({@link #ownGymRecordsTouchOnlyTheSessionsGym()}).
- *
- * <h2>Why 404 and never 403</h2>
- * A {@code 403} tells the caller the record exists and belongs to someone else,
- * which is itself a cross-tenant disclosure. Under row-level
- * security the application usually cannot tell the difference either — the row is
- * simply not there — which is the mechanism working as intended.
- */
 class CrossTenantSuite extends IntegrationTestBase {
 
-    // Its own two gyms, not the shared A and B: the other isolation classes count those gyms' rows.
     private static final UUID TENANT_A = UUID.fromString("cccccccc-3333-3333-3333-333333333333");
     private static final UUID TENANT_B = UUID.fromString("dddddddd-4444-4444-4444-444444444444");
 
-    /** A branch belonging to gym B, for gym A to fail to reach. */
     private static UUID branchOfB;
 
     @Autowired
@@ -71,10 +42,6 @@ class CrossTenantSuite extends IntegrationTestBase {
         }
     }
 
-    /**
-     * Every tenant-facing operation, paired with an identifier belonging to the
-     * other gym.
-     */
     private List<Operation> operations() {
         List<Operation> operations = new ArrayList<>();
         operations.add(new Operation("read another gym's branch",
@@ -95,7 +62,6 @@ class CrossTenantSuite extends IntegrationTestBase {
         return operations;
     }
 
-    /** Every tenant-facing operation on the session's own gym, which takes no identifier. */
     private List<Operation> ownGymOperations() {
         return List.of(
                 new Operation("read the gym", MockMvcRequestBuilders.get("/api/v1/tenant")),
@@ -185,15 +151,6 @@ class CrossTenantSuite extends IntegrationTestBase {
         }
     }
 
-    /**
-     * The control this suite needs to mean anything.
-     *
-     * <p>Every assertion above is that an operation fails. If the tenant were
-     * never established — which happened once, when the tenant filter was
-     * anchored after a filter a resource server chain does not contain — every
-     * operation would fail for that reason instead, and the suite would pass
-     * while proving nothing.
-     */
     @Test
     @DisplayName("the acting gym can reach its own branch, so the failures above mean something")
     void ownBranchIsReachable() throws Exception {
@@ -212,7 +169,6 @@ class CrossTenantSuite extends IntegrationTestBase {
                 .isEqualTo(200);
     }
 
-    /** One operation under test, and a readable name for the failure message. */
     record Operation(String description, MockHttpServletRequestBuilder request) {
     }
 }

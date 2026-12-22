@@ -14,26 +14,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Proves the tenant scope reaches the database session because the datasource
- * puts it there, not because any caller remembered to.
- *
- * <h2>Ordering matters, and this test mirrors production</h2>
- * The scope is applied when a connection is acquired, so the tenant must be
- * established <em>before</em> the transaction begins. In production that is
- * guaranteed by the filter chain: the tenant is read from the verified token
- * before the request reaches a controller, and the transaction starts inside the
- * service method.
- *
- * <p>These tests therefore set the context and then open a transaction, rather
- * than using {@code @Transactional} on the class — which would begin the
- * transaction before the test body could establish anything, and test an ordering
- * that never occurs at runtime.
- *
- * <p>When the ordering is violated anyway, the scope is simply absent and reads
- * return nothing. That is the fail-closed direction: the mistake yields no data
- * rather than everyone's.
- */
 class TenantVariableRequiredTest extends IntegrationTestBase {
 
     @Autowired
@@ -72,7 +52,6 @@ class TenantVariableRequiredTest extends IntegrationTestBase {
         TenantContext.set(IsolationFixtures.TENANT_A);
 
         Number count = transactionTemplate.execute(status -> (Number) entityManager
-                // No WHERE clause anywhere: the policy is what limits this.
                 .createNativeQuery("SELECT count(*) FROM branches")
                 .getSingleResult());
 
@@ -84,9 +63,6 @@ class TenantVariableRequiredTest extends IntegrationTestBase {
     void withoutTenantContextNothingIsReadable() {
         TenantContext.clear();
 
-        // Either unset or reverted to blank by a previous transaction on this
-        // pooled connection. Both mean "no tenant", and V6 makes the policy
-        // treat them identically.
         Object setting = transactionTemplate.execute(status -> entityManager
                 .createNativeQuery("SELECT current_setting('virtue.tenant_id', true)")
                 .getSingleResult());
@@ -109,8 +85,6 @@ class TenantVariableRequiredTest extends IntegrationTestBase {
                 .getSingleResult());
         assertThat(first).isEqualTo(IsolationFixtures.TENANT_A.toString());
 
-        // A different tenant on the same pooled connection. SET LOCAL bound the
-        // previous value to its own transaction, so nothing carries over.
         TenantContext.set(IsolationFixtures.TENANT_B);
         Object second = transactionTemplate.execute(status -> entityManager
                 .createNativeQuery("SELECT current_setting('virtue.tenant_id', true)")

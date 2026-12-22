@@ -14,10 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * Asks Platform Subscription whether a gym has an active subscription,
- * before any gym is completed. Never called inside a transaction.
- */
 @Component
 public class SubscriptionClient {
 
@@ -37,10 +33,6 @@ public class SubscriptionClient {
         this.restClient = RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory).build();
     }
 
-    /**
-     * @return true only for {@code ACTIVE}; {@code NONE} and {@code CANCELLED} are false
-     * @throws ApiException 503 when no answer can be had: a gym is never completed on a guess
-     */
     public boolean isActive(UUID tenantId) {
         try {
             @SuppressWarnings("unchecked")

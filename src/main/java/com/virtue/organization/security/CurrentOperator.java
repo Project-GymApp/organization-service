@@ -5,10 +5,6 @@ import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-/**
- * Who acts for Virtue on the operator port, as {@link OperatorAuthenticationFilter}
- * established it. Empty when it is done from the server with its credential.
- */
 public final class CurrentOperator {
 
     private CurrentOperator() {

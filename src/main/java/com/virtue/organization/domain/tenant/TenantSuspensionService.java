@@ -26,7 +26,6 @@ public class TenantSuspensionService {
         this.outbox = outbox;
     }
 
-    /** Virtue's suspension: cause OPERATOR, with its reason. Refused rather than repeated. */
     @Transactional
     public void suspend(UUID tenantId, String reason) {
         Tenant tenant = require(tenantId);
@@ -45,7 +44,6 @@ public class TenantSuspensionService {
         }
     }
 
-    /** Lifts Virtue's suspension. The gym stays closed while another cause is open. */
     @Transactional
     public void reactivate(UUID tenantId) {
         Tenant tenant = require(tenantId);
@@ -59,11 +57,6 @@ public class TenantSuspensionService {
         }
     }
 
-    /**
-     * Opens a cause. The gym becomes SUSPENDED, and the event is published, only
-     * when it was not already: a second cause on a suspended gym changes nothing
-     * anyone downstream can see.
-     */
     @Transactional
     public void openCause(UUID tenantId, SuspensionCause cause) {
         Tenant tenant = require(tenantId);
@@ -75,7 +68,6 @@ public class TenantSuspensionService {
         }
     }
 
-    /** Closes a cause (a record, not a delete). The gym returns to active only when none remains open. */
     @Transactional
     public void closeCause(UUID tenantId, SuspensionCause cause) {
         Tenant tenant = require(tenantId);
@@ -88,7 +80,6 @@ public class TenantSuspensionService {
         }
     }
 
-    /** @return whether that changed anything anyone downstream can see */
     private static boolean close(Tenant tenant) {
         if (tenant.getStatus() == TenantStatus.SUSPENDED) {
             return false;

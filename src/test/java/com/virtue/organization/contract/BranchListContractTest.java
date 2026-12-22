@@ -28,10 +28,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Every branch of a gym for Reporting, open and closed, by
- * name, on a service token naming the gym in {@code X-Virtue-Tenant-Id}.
- */
 class BranchListContractTest extends IntegrationTestBase {
 
     private static UUID gymA;

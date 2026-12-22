@@ -15,11 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * One branch, on a staff session: callers reject their own write when the branch
- * is not active. Every branch, on a service token: Reporting's branch names and
- * the branches report.
- */
 @RestController
 @RequestMapping("/internal/v1/branches")
 public class InternalBranchController {
@@ -30,7 +25,6 @@ public class InternalBranchController {
         this.branches = branches;
     }
 
-    /** Deliberately narrower than the tenant-facing shape: consumers need no more. */
     public record BranchSummary(String branchId, String name, String status, String city) {
 
         static BranchSummary of(Branch branch) {
@@ -39,10 +33,6 @@ public class InternalBranchController {
         }
     }
 
-    /**
-     * Every branch of the gym, open and closed, by name. The cursor is an
-     * offset: a gym has tens of branches and a report reads them, never edits them.
-     */
     @GetMapping
     public Page<BranchSummary> list(@RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor) {

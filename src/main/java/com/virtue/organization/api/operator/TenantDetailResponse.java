@@ -10,7 +10,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-/** Nothing of the gym's clients, staff, sales or payments. */
 public record TenantDetailResponse(
         UUID tenantId,
         String slug,
@@ -26,7 +25,6 @@ public record TenantDetailResponse(
         List<SuspensionCause> openCauses,
         List<Suspension> suspensions) {
 
-    /** Who is null for cause SUBSCRIPTION, and for what was done from the server. */
     public record Suspension(SuspensionCause cause, String reason, Instant openedAt, UUID openedBy,
             Instant closedAt, UUID closedBy) {
 

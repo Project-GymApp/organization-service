@@ -10,11 +10,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** What the operator console reads of the gyms. */
 @Service
 public class TenantDirectory {
 
-    /** A gym in a search, with why it is closed. */
     public record Found(Tenant tenant, List<SuspensionCause> openCauses) {
     }
 
@@ -31,7 +29,6 @@ public class TenantDirectory {
         this.tenantScope = tenantScope;
     }
 
-    /** Newest first, and one more than {@code limit} when there is another page. Null filters do not filter. */
     @Transactional(readOnly = true)
     public List<Found> search(String text, TenantStatus status, List<UUID> only, UUID after, int limit) {
         if (only != null && only.isEmpty()) {
@@ -50,7 +47,6 @@ public class TenantDirectory {
     @Transactional(readOnly = true)
     public TenantDetail detail(UUID tenantId) {
         Tenant tenant = tenants.findById(tenantId).orElseThrow(() -> DomainException.notFound("The gym"));
-        // The settings are the one part kept behind the gym's row-level security.
         tenantScope.adopt(tenantId);
         return new TenantDetail(tenant, configurations.findByTenantId(tenantId),
                 suspensions.findByTenantIdOrderByOpenedAtDesc(tenantId));

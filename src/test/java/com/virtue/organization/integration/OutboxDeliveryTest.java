@@ -21,20 +21,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * The guarantee the outbox exists to provide: an event cannot be lost once the
- * change that produced it has committed, and publishing can never fail the
- * business operation that produced it.
- */
 class OutboxDeliveryTest extends IntegrationTestBase {
 
-    /**
-     * A broker that can be switched between working and unreachable.
-     *
-     * <p>The relay under test is built around it rather than the application's
-     * own: replacing a bean would create a second Spring context, and both would
-     * try to bind the operator port.
-     */
     private static final class SwitchableBroker extends RabbitTemplate {
         private boolean reachable = true;
         private int published;
@@ -68,10 +56,6 @@ class OutboxDeliveryTest extends IntegrationTestBase {
         relay = new OutboxRelay(outbox, broker, 500, 10);
     }
 
-    /**
-     * The relay is built directly rather than injected, so it carries no
-     * transactional proxy: its updates need a transaction of their own to flush.
-     */
     private void drain() {
         transactions.executeWithoutResult(status -> relay.drain());
     }
@@ -162,7 +146,6 @@ class OutboxDeliveryTest extends IntegrationTestBase {
         broker.reachable = false;
         UUID tenant = aGym();
         as(tenant, () -> branches.open("Sede Oeste", null, null, null, null, null));
-        // One attempt allowed: everything waiting now has used it up.
         OutboxRelay oneAttempt = new OutboxRelay(outbox, broker, 500, 1);
         transactions.executeWithoutResult(status -> oneAttempt.drain());
         int exhausted = unpublished().size();
@@ -170,14 +153,13 @@ class OutboxDeliveryTest extends IntegrationTestBase {
 
         broker.reachable = true;
         as(tenant, () -> branches.open("Sede Nueva", null, null, null, null, null));
-        // A batch exactly the size of the exhausted backlog: the old query filled it with them.
         OutboxRelay sameBatch = new OutboxRelay(outbox, broker, exhausted, 1);
         transactions.executeWithoutResult(status -> sameBatch.drain());
 
         assertThat(unpublished())
                 .as("the newer event went out past the exhausted ones")
                 .noneSatisfy(record -> assertThat(record.getPayload()).contains("Sede Nueva"));
-        drain(); // the exhausted rows still have attempts left under the default relay
+        drain();
         assertThat(unpublished()).isEmpty();
     }
 
@@ -193,7 +175,6 @@ class OutboxDeliveryTest extends IntegrationTestBase {
                 throw new IllegalStateException("deliberate rollback");
             });
         } catch (IllegalStateException expected) {
-            // The transaction is what rolls back; the event goes with it.
         }
 
         assertThat(unpublished())

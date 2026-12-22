@@ -17,17 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * Mints signed access tokens for tests.
- *
- * <p>Auth issues the real ones. Tests need no running Auth: this service only
- * ever <em>verifies</em> tokens, and verification needs a public key and the
- * claim names, neither of which requires Auth to be running.
- *
- * <p>Building a stand-in issuer inside the service was deliberately avoided — it
- * would be a second, divergent implementation of the one thing that has to be
- * identical everywhere.
- */
 public final class TestTokens {
 
     private static final KeyPair KEY_PAIR = generateKeyPair();
@@ -35,7 +24,6 @@ public final class TestTokens {
     private TestTokens() {
     }
 
-    /** The public key, PEM-less base64, for {@code virtue.security.jwt.public-key}. */
     public static String publicKeyBase64() {
         return Base64.getEncoder().encodeToString(KEY_PAIR.getPublic().getEncoded());
     }
@@ -44,12 +32,10 @@ public final class TestTokens {
         return sign(tenantId, staffId, List.of(permissions));
     }
 
-    /** A token with a tenant but no permissions, for asserting 403 rather than 401. */
     public static String withoutPermissions(UUID tenantId) {
         return sign(tenantId, UUID.randomUUID(), List.of());
     }
 
-    /** A client session (013): {@code client}, and no {@code staff} or {@code perms}. */
     public static String forClient(UUID tenantId, UUID clientId) {
         try {
             Instant now = Instant.now();
@@ -70,20 +56,13 @@ public final class TestTokens {
         }
     }
 
-    /** Every scope this service's internal endpoints require. */
     public static final String[] ALL_SCOPES = {"organization:tenant-status",
             "organization:tenant-by-slug", "organization:tenant-identity", "organization:branches-list"};
 
-    /** A service token for this service carrying every scope, as {@code Bearer ...}. */
     public static String serviceBearer() {
         return "Bearer " + forService("organization", 300, ALL_SCOPES);
     }
 
-    /**
-     * A service token as Auth issues it: typ {@code svc+jwt}, no tenant.
-     *
-     * @param secondsToLive negative for one that has already expired
-     */
     public static String forService(String audience, long secondsToLive, String... scopes) {
         try {
             Instant now = Instant.now();
@@ -106,17 +85,10 @@ public final class TestTokens {
         }
     }
 
-    /** An operator's token (015), as the console gets it from Auth. */
     public static String forOperator(UUID operatorId) {
         return forOperator(operatorId, 45, Map.of());
     }
 
-    /**
-     * The same, wrong in one thing.
-     *
-     * @param secondsToLive negative for one that has already expired
-     * @param changes claims to set, with {@code typ} for the header's; an empty string removes one
-     */
     public static String forOperator(UUID operatorId, long secondsToLive, Map<String, Object> changes) {
         try {
             Instant now = Instant.now();
@@ -152,8 +124,6 @@ public final class TestTokens {
                     .claim("perms", permissions)
                     .jwtID(UUID.randomUUID().toString())
                     .issueTime(Date.from(now))
-                    // Ten minutes, the platform's single bound for permission
-                    // staleness, suspension and deactivation.
                     .expirationTime(Date.from(now.plusSeconds(600)))
                     .build();
             SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);

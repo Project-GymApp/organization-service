@@ -21,10 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * There is deliberately no delete mapping; branches are deactivated, and the
- * application's database role holds no DELETE grant either.
- */
 @RestController
 @RequestMapping("/api/v1/branches")
 public class BranchController {

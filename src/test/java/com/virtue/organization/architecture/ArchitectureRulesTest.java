@@ -16,13 +16,6 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Structural rules the build enforces, so the boundaries this service promised
- * cannot erode quietly.
- *
- * <p>These are not style preferences. Each one guards a property the service
- * promises, and the build fails rather than warns.
- */
 class ArchitectureRulesTest {
 
     private static JavaClasses classes;
@@ -32,15 +25,9 @@ class ArchitectureRulesTest {
         classes = new ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("com.virtue.organization");
-        // An ArchUnit that cannot read this Java version imports nothing, and every rule
-        // below would then pass over an empty set.
         assertThat(classes).as("classes imported for the rules").isNotEmpty();
     }
 
-    /**
-     * Business rules live in the service that owns the entity
-     * they constrain, not in the transport layer around it.
-     */
     @Test
     void domainDoesNotDependOnTheApiLayer() {
         noClasses().that().resideInAPackage("..domain..")
@@ -50,7 +37,6 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Controllers coordinate; they do not reach past the domain into storage. */
     @Test
     void controllersDoNotUseRepositoriesDirectly() {
         noClasses().that().resideInAPackage("..api..")
@@ -60,10 +46,6 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /**
-     * A published contract is deliberately narrower than the internal
-     * model, so entities are never serialised onto the wire.
-     */
     @Test
     void controllersDoNotReturnEntities() {
         noMethods().that().areDeclaredInClassesThat().resideInAPackage("..api..")
@@ -76,10 +58,6 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /**
-     * Nothing may reach the database except through the tenant
-     * scoped datasource, which is what makes row-level security unbypassable.
-     */
     @Test
     void nothingObtainsConnectionsOutsideThePersistenceLayer() {
         noClasses().that().resideOutsideOfPackage("..persistence..")
@@ -94,7 +72,6 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Nothing may delete business data. */
     @Test
     void noRepositoryExposesDelete() {
         noMethods().that().areDeclaredInClassesThat().haveSimpleNameEndingWith("Repository")
@@ -105,7 +82,6 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Every package states its responsibility, so the boundary is written down. */
     @Test
     void layersArePackagedByBusinessModule() {
         classes().that().resideInAPackage("..domain..")
@@ -116,10 +92,6 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /**
-     * A transaction must not hold its connection and locks while another
-     * service answers: under load one slow peer exhausts the pool.
-     */
     @Test
     void transactionsMakeNoCallsToOtherServices() {
         methods().that()
@@ -132,15 +104,9 @@ class ArchitectureRulesTest {
                 .check(classes);
     }
 
-    /** Tenant-facing endpoints a staff session reaches without any permission, each on purpose. */
     private static final java.util.Set<String> PERMISSION_FREE = java.util.Set.of(
-            // The gym's name, currency and timezone every screen needs (012 R-808).
             "com.virtue.organization.api.tenant.TenantController.context()");
 
-    /**
-     * A tenant-facing endpoint without a permission check is open to every staff
-     * session of the gym, so that must be a decision written down, not an omission.
-     */
     @Test
     void tenantFacingEndpointsRequireAPermission() {
         methods().that().areDeclaredInClassesThat().resideInAPackage("..api..")
@@ -171,8 +137,6 @@ class ArchitectureRulesTest {
         };
     }
 
-    // Reports each call as a violation, so it is used with methods(), not noMethods():
-    // under noMethods() ArchUnit inverts the events and the rule could never fail.
     private static ArchCondition<JavaMethod> notCallAnotherService() {
         return new ArchCondition<>("not call another service") {
             @Override

@@ -10,14 +10,6 @@ import java.sql.SQLException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * Row-level security is only unbypassable while the application's role stays
- * powerless. Granting it {@code BYPASSRLS} would remove every isolation
- * guarantee in the service and break no functional test whatsoever.
- *
- * <p>This test is the guard against that, and against a well-meaning grant of
- * DELETE on business data.
- */
 class DatabaseRoleTest extends IntegrationTestBase {
 
     @Test

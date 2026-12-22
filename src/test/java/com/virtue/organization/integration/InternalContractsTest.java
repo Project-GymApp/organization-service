@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** What other services read: a branch, the configuration, a tenant. */
 class InternalContractsTest extends IntegrationTestBase {
 
     @Autowired

@@ -6,7 +6,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 
-/** Every field is optional; an empty list of gyms matches nothing. */
 public record SearchTenantsRequest(
         @Size(min = 1, max = 120) String text,
         TenantStatus status,

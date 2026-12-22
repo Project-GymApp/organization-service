@@ -11,10 +11,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/**
- * A read-only policy would still let one tenant plant rows in another's data.
- * {@code WITH CHECK} is what closes that, and this proves it.
- */
 class RlsWriteGuardTest extends IntegrationTestBase {
 
     @BeforeEach
@@ -56,8 +52,6 @@ class RlsWriteGuardTest extends IntegrationTestBase {
         try (Connection connection = IsolationFixtures.app()) {
             IsolationFixtures.setTenant(connection, IsolationFixtures.TENANT_A);
             try (Statement statement = connection.createStatement()) {
-                // Deliberately unfiltered: the policy, not the WHERE clause, is
-                // what must keep tenant B's row out of range.
                 int affected = statement.executeUpdate("UPDATE branches SET city = 'Changed'");
                 assertThat(affected).isOne();
             }

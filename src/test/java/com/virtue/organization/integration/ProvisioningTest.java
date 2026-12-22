@@ -45,14 +45,6 @@ class ProvisioningTest extends IntegrationTestBase {
     @Autowired
     private org.springframework.transaction.support.TransactionTemplate transactions;
 
-    /**
-     * Reads inside a transaction with the scope set, as a request does.
-     *
-     * <p>A bare repository call outside one is not scoped: Hibernate's read-only
-     * path leaves the connection in autocommit, where {@code SET LOCAL} cannot
-     * apply. It returns nothing rather than everything, so the sharp edge is
-     * safe, but tenant data has to be read inside a transaction to be seen.
-     */
     private <T> T asTenant(java.util.UUID tenantId, java.util.function.Supplier<T> read) {
         TenantContext.set(tenantId);
         try {

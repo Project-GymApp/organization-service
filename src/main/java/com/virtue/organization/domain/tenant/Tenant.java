@@ -12,7 +12,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** The authority for a gym's existence across Virtue; no other service stores one. */
 @Entity
 @Table(name = "tenants")
 public class Tenant {
@@ -44,7 +43,6 @@ public class Tenant {
     @Column(name = "owner_user_id")
     private UUID ownerUserId;
 
-    /** The sign-up that created this gym, when one did: a repeated create on it replays. */
     @Column(name = "provision_key")
     private String provisionKey;
 
@@ -77,7 +75,6 @@ public class Tenant {
         return tenant;
     }
 
-    /** Confirmation happens in the caller and is never repeated, so history stays fixed. */
     public void assignOwner(UUID userId) {
         this.ownerUserId = userId;
         if (provisioningState == ProvisioningState.SUBSCRIBED
@@ -87,7 +84,6 @@ public class Tenant {
         touch();
     }
 
-    /** The database enforces this too; refusing here gives a clearer failure. */
     public void completeProvisioning() {
         if (provisioningState == ProvisioningState.COMPLETE) {
             return;
@@ -114,7 +110,6 @@ public class Tenant {
         touch();
     }
 
-    /** @return the names of the fields that changed - never their values */
     public List<String> updateIdentity(String name, String logoKey, String email, String phone) {
         List<String> changed = new ArrayList<>();
         if (name != null && !name.equals(this.name)) {

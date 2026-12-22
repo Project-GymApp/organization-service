@@ -111,6 +111,19 @@ TEST_DB_URL=jdbc:postgresql://localhost:55433/organization ./mvnw verify
 [docs/isolation-pattern.md](docs/isolation-pattern.md) records the five pieces
 and the six tests, for the next service to copy rather than rediscover.
 
+## Reasons the code does not show
+
+The code carries no comments (constitution, Principle X). What a change here could break without noticing:
+
+- **`SET LOCAL` is applied just before a statement is created** (`TenantScopedDataSource`). Spring calls `setAutoCommit(false)` only when the connection is not already in that state, so hooking that alone leaves some transactions without a scope.
+- **`TenantScope` is only for provisioning and for an operator reading one gym's settings,** which begin with no tenant. Everything else takes its scope from the verified token and must not call it.
+- **The tenant and the actor come only from the verified token.** A value in a path, query or body could be forged, and so could the activity trail.
+- **The operator credential is compared in constant time.**
+- **The outbox drain leaves out rows that used up their attempts.** A full batch of them would stop every newer event.
+- **Provisioning has no rollback.** An interrupted one leaves an unusable gym and a retry resumes it.
+- **`GET /tenant/context` asks for no permission,** so a gym cannot break its own screens by removing one.
+- **Internal error messages are logged and never returned:** they can reveal the schema or a tenant.
+
 ## Not built yet
 
 - **Provisioning cannot reach `COMPLETE`** — it needs an owner, People creates

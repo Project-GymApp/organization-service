@@ -16,10 +16,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * The gym's own record. Short code, status and provisioning state are read-only
- * here; changing them belongs to the operator surface.
- */
 @RestController
 @RequestMapping("/api/v1/tenant")
 public class TenantController {
@@ -45,22 +41,15 @@ public class TenantController {
         }
     }
 
-    /** What every screen of a staff client needs to name the gym and format money and dates. */
     public record ContextResponse(String slug, String name, String logo, String currency,
             String timezone) {
 
         static ContextResponse of(Tenant tenant, Configuration configuration) {
-            // No logo address exists until file storage is decided; logoKey is not one.
             return new ContextResponse(tenant.getSlug(), tenant.getName(), null,
                     configuration.getCurrency(), configuration.getTimezone());
         }
     }
 
-    /**
-     * Any staff session of the gym, with no permission: a front-desk role may hold
-     * neither {@code tenant.read} nor {@code configuration.read}, and a gym must not be
-     * able to break its own screens by removing them.
-     */
     @GetMapping("/context")
     public ResponseEntity<ContextResponse> context() {
         return ResponseEntity.ok()

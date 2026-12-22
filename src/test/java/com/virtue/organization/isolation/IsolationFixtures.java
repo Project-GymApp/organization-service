@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
-/** Two-tenant seed data shared by the isolation tests. */
 final class IsolationFixtures {
 
     static final UUID TENANT_A = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
@@ -17,24 +16,13 @@ final class IsolationFixtures {
     private IsolationFixtures() {
     }
 
-    /**
-     * Seeded as the owner, because the policies would refuse the rows the tests
-     * need.
-     *
-     * <p>Idempotent: several test classes seed the same two gyms into one shared
-     * database, and each runs in its own Spring context. A strict insert would
-     * make the second class to run fail on the unique index rather than on
-     * anything it was testing.
-     */
     static void seed(Connection owner) throws SQLException {
         tenant(owner, TENANT_A, "gym-a");
         tenant(owner, TENANT_B, "gym-b");
-        // The same branch name in both gyms: per-tenant uniqueness, not global.
         branchIfAbsent(owner, TENANT_A, "Sede Norte");
         branchIfAbsent(owner, TENANT_B, "Sede Norte");
     }
 
-    /** The gym's branch of this name, created if it does not exist yet. */
     static UUID branchIfAbsent(Connection connection, UUID tenantId, String name)
             throws SQLException {
         try (PreparedStatement s = connection.prepareStatement(
@@ -63,7 +51,6 @@ final class IsolationFixtures {
         }
     }
 
-    /** The gym's one configuration, created if it does not exist yet. */
     static void configurationIfAbsent(Connection connection, UUID tenantId) throws SQLException {
         try (PreparedStatement s = connection.prepareStatement(
                 "INSERT INTO configurations (id, tenant_id, currency, timezone, enrollment_fee, "

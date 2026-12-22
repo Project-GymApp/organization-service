@@ -17,10 +17,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Served on the operator port, which carries no tenant context and authenticates
- * an operator of Virtue or the server itself, never a staff session.
- */
 @RestController
 @RequestMapping("/operator/v1/tenants")
 public class TenantProvisioningController {

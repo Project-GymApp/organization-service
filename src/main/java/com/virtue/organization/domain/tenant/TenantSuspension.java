@@ -9,10 +9,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * One reason a gym is suspended; closing it records when, and is never a delete.
- * Only the closing columns may be updated: the database grants nothing else.
- */
 @Entity
 @Table(name = "tenant_suspensions")
 public class TenantSuspension {
@@ -45,7 +41,6 @@ public class TenantSuspension {
     protected TenantSuspension() {
     }
 
-    /** @param reason and {@code operator}: null when no operator opens it */
     public static TenantSuspension open(UUID tenantId, SuspensionCause cause, String reason, UUID operator) {
         TenantSuspension s = new TenantSuspension();
         s.id = UUID.randomUUID();

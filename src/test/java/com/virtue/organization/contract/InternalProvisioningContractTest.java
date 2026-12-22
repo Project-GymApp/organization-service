@@ -26,10 +26,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * The service-token forms of the operator's provisioning steps: the service-token
- * refusals on each, then what each does.
- */
 class InternalProvisioningContractTest extends IntegrationTestBase {
 
     private static final UUID SOME = UUID.randomUUID();
@@ -194,7 +190,6 @@ class InternalProvisioningContractTest extends IntegrationTestBase {
         UUID tenant = id(create("signup:" + UUID.randomUUID(), slug()));
         Stubs.SUBSCRIPTIONS.put(tenant, "ACTIVE");
         Stubs.STAFF.remove(UUID.fromString("00000000-0000-0000-0000-000000000009"));
-        // No stub for this person: the real client has no key and fails closed.
         assertThat(complete(tenant, UUID.fromString("00000000-0000-0000-0000-000000000009"))).isEqualTo(503);
         assertThat(state(tenant)).isEqualTo("TENANT_CREATED");
     }

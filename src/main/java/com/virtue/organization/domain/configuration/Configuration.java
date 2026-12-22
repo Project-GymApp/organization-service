@@ -13,12 +13,6 @@ import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/**
- * Exactly one per tenant, enforced by a unique constraint rather than convention.
- *
- * <p>The enrollment fee is served to Membership &amp; Billing as a value to copy,
- * never a reference to re-read, so changing it cannot alter recorded enrollments.
- */
 @Entity
 @Table(name = "configurations")
 public class Configuration {
@@ -90,7 +84,6 @@ public class Configuration {
         this.updatedAt = Instant.now();
     }
 
-    /** Validated because it crosses service boundaries and gets copied into their records. */
     private static String validCurrency(String code) {
         try {
             return Currency.getInstance(code).getCurrencyCode();

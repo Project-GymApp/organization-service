@@ -7,11 +7,6 @@ import com.virtue.organization.client.subscription.SubscriptionClient;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
-/**
- * Completes a gym, and is the only way to: no route completes one without an
- * active subscription. Every call to another service is made here, before the
- * write, so no transaction holds a connection while a peer answers.
- */
 @Service
 public class TenantCompletionService {
 
@@ -26,7 +21,6 @@ public class TenantCompletionService {
         this.subscriptions = subscriptions;
     }
 
-    /** Assigns the owner and completes. A repeat on a complete gym changes nothing. */
     public Tenant completeWithOwner(UUID tenantId, UUID ownerStaffId) {
         Tenant tenant = provisioning.get(tenantId);
         if (tenant.getProvisioningState() == ProvisioningState.COMPLETE) {
@@ -39,14 +33,12 @@ public class TenantCompletionService {
         return provisioning.completeWithOwner(tenantId, staff.userId());
     }
 
-    /** The operator's complete: the owner was assigned earlier, by hand. */
     public Tenant complete(UUID tenantId) {
         Tenant tenant = provisioning.get(tenantId);
         if (tenant.getProvisioningState() == ProvisioningState.COMPLETE) {
             return tenant;
         }
         if (tenant.getOwnerUserId() == null) {
-            // The same refusal the domain gives, before spending a call on it.
             return provisioning.complete(tenantId);
         }
         requireSubscription(tenantId);

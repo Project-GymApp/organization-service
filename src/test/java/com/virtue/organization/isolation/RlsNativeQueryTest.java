@@ -12,14 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * The reason PostgreSQL row-level security was chosen over application-layer
- * filtering: a native query bypasses the ORM entirely, but not the database.
- *
- * <p>Under Hibernate's {@code @TenantId} — the MySQL alternative — this test
- * would return another tenant's rows. That single difference is why
- * application-layer filtering is not enough.
- */
 @Transactional
 class RlsNativeQueryTest extends IntegrationTestBase {
 
@@ -36,8 +28,6 @@ class RlsNativeQueryTest extends IntegrationTestBase {
     @Test
     @DisplayName("a native query is still subject to the policy")
     void nativeQueryIsStillScoped() {
-        // No tenant context established: the datasource publishes nothing, so
-        // the policy matches no row even though this query bypasses the ORM.
         Object count = entityManager
                 .createNativeQuery("SELECT count(*) FROM branches")
                 .getSingleResult();

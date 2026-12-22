@@ -19,10 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.ObjectMapper;
 
-/**
- * Checks the running service against the published contract rather than against
- * anyone's memory of it, so the two cannot drift apart silently.
- */
 class OperatorContractTest extends IntegrationTestBase {
 
     private static final String BASE = "http://localhost:" + OPERATOR_PORT + "/operator/v1/tenants";
@@ -47,7 +43,6 @@ class OperatorContractTest extends IntegrationTestBase {
         return ((Map<String, Object>) schema.get("properties")).keySet();
     }
 
-    /** Short codes are capped at 40 characters, so a bare UUID will not do. */
     private String shortSlug(String prefix) {
         return prefix + "-" + UUID.randomUUID().toString().substring(0, 8);
     }

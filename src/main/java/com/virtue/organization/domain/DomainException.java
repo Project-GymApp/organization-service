@@ -1,13 +1,5 @@
 package com.virtue.organization.domain;
 
-/**
- * An operation refused by a business rule. The API layer decides how each
- * reason is answered.
- *
- * <p>There is deliberately no "belongs to another tenant" reason: that must be
- * indistinguishable from not existing, so it raises {@link #notFound} like any
- * other miss.
- */
 public class DomainException extends RuntimeException {
 
     public enum Reason {
@@ -39,7 +31,6 @@ public class DomainException extends RuntimeException {
         return new DomainException(Reason.RULE_VIOLATED, "Business rule violated", detail);
     }
 
-    /** No gym is completed without an active subscription, by any route. */
     public static DomainException subscriptionMissing() {
         return new DomainException(Reason.SUBSCRIPTION_MISSING, "Subscription missing",
                 "The gym has no active subscription.");

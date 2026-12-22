@@ -14,10 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * Confirms a person is active staff of this tenant, before they are recorded as
- * a tenant owner or a branch manager.
- */
 @Component
 public class PeopleClient {
 
@@ -42,21 +38,11 @@ public class PeopleClient {
                 .build();
     }
 
-    /**
-     * @throws ApiException when People is unreachable, so the caller refuses
-     *     rather than recording an owner who may not exist
-     */
     public Optional<StaffSummary> confirmActiveStaff(UUID tenantId, UUID staffId) {
         try {
             return Optional.ofNullable(restClient.get()
                     .uri("/internal/v1/staff/{staffId}/active", staffId)
-                    // People is tenant-scoped and this call carries no session:
-                    // provisioning happens before any staff session for the
-                    // tenant can exist. Without the tenant, People could only
-                    // answer by identifier alone — a cross-tenant read.
                     .header(TENANT_HEADER, tenantId.toString())
-                    // People trusts that tenant because Auth vouches for this
-                    // caller and the scope it was granted.
                     .headers(headers -> headers.setBearerAuth(credentials.forPeople()))
                     .retrieve()
                     .body(StaffSummary.class));
