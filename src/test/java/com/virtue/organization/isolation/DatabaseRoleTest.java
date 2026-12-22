@@ -35,7 +35,7 @@ class DatabaseRoleTest extends IntegrationTestBase {
     @Test
     @DisplayName("the application role holds no DELETE on business tables")
     void applicationRoleCannotDeleteBusinessData() throws SQLException {
-        for (String table : new String[] {"tenants", "branches", "configurations"}) {
+        for (String table : new String[] {"tenants", "branches", "configurations", "gym_pages"}) {
             assertThat(hasPrivilege(table, "DELETE"))
                     .as("%s must not be deletable: history is archived, never destroyed", table)
                     .isFalse();
@@ -45,7 +45,7 @@ class DatabaseRoleTest extends IntegrationTestBase {
     @Test
     @DisplayName("the application role can still do its job")
     void applicationRoleCanReadAndWrite() throws SQLException {
-        for (String table : new String[] {"tenants", "branches", "configurations"}) {
+        for (String table : new String[] {"tenants", "branches", "configurations", "gym_pages"}) {
             assertThat(hasPrivilege(table, "SELECT")).as("%s must be readable", table).isTrue();
             assertThat(hasPrivilege(table, "INSERT")).as("%s must be writable", table).isTrue();
             assertThat(hasPrivilege(table, "UPDATE")).as("%s must be updatable", table).isTrue();

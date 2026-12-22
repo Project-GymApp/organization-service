@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class SchemaAuditTest extends IntegrationTestBase {
 
-    private static final List<String> TENANT_SCOPED = List.of("branches", "configurations");
+    private static final List<String> TENANT_SCOPED = List.of("branches", "configurations", "gym_pages");
 
     private static final List<String> DELIBERATELY_UNSCOPED = List.of("tenants", "tenant_suspensions", "outbox");
 

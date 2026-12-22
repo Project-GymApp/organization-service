@@ -8,6 +8,7 @@ public final class ErrorTypes {
 
     public static final URI VALIDATION_FAILED = URI.create(BASE + "validation-failed");
     public static final URI NOT_FOUND = URI.create(BASE + "not-found");
+    public static final URI PAGE_NOT_FOUND = URI.create(BASE + "page-not-found");
     public static final URI METHOD_NOT_ALLOWED = URI.create(BASE + "method-not-allowed");
     public static final URI CONFLICT = URI.create(BASE + "conflict");
     public static final URI SLUG_TAKEN = URI.create(BASE + "slug-taken");

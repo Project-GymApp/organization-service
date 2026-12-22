@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail handle(DomainException e, HttpServletRequest request) {
         HttpStatus status = switch (e.reason()) {
             case INVALID -> HttpStatus.BAD_REQUEST;
-            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case NOT_FOUND, PAGE_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case SLUG_TAKEN, BRANCH_NAME_TAKEN, ALREADY_SUSPENDED, NOT_SUSPENDABLE, NOT_SUSPENDED ->
                     HttpStatus.CONFLICT;
             case RULE_VIOLATED, SUBSCRIPTION_MISSING -> HttpStatus.UNPROCESSABLE_ENTITY;
@@ -41,6 +41,7 @@ public class GlobalExceptionHandler {
         URI type = switch (e.reason()) {
             case INVALID -> ErrorTypes.VALIDATION_FAILED;
             case NOT_FOUND -> ErrorTypes.NOT_FOUND;
+            case PAGE_NOT_FOUND -> ErrorTypes.PAGE_NOT_FOUND;
             case SLUG_TAKEN -> ErrorTypes.SLUG_TAKEN;
             case BRANCH_NAME_TAKEN -> ErrorTypes.BRANCH_NAME_TAKEN;
             case ALREADY_SUSPENDED -> ErrorTypes.ALREADY_SUSPENDED;
@@ -49,7 +50,11 @@ public class GlobalExceptionHandler {
             case RULE_VIOLATED -> ErrorTypes.RULE_VIOLATED;
             case SUBSCRIPTION_MISSING -> ErrorTypes.SUBSCRIPTION_MISSING;
         };
-        return problem(status, e.title(), e.getMessage(), type.toString(), request);
+        ProblemDetail problem = problem(status, e.title(), e.getMessage(), type.toString(), request);
+        if (e.field() != null) {
+            problem.setProperty("errors", List.of(e.field() + ": " + e.getMessage()));
+        }
+        return problem;
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

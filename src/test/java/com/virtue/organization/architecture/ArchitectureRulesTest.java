@@ -86,7 +86,7 @@ class ArchitectureRulesTest {
     void layersArePackagedByBusinessModule() {
         classes().that().resideInAPackage("..domain..")
                 .should().resideInAnyPackage("..domain.tenant..", "..domain.branch..",
-                        "..domain.configuration..", "..domain")
+                        "..domain.configuration..", "..domain.page..", "..domain")
                 .because("the domain is organised by business module, not by file type")
                 .allowEmptyShould(true)
                 .check(classes);
@@ -110,7 +110,8 @@ class ArchitectureRulesTest {
     @Test
     void tenantFacingEndpointsRequireAPermission() {
         methods().that().areDeclaredInClassesThat().resideInAPackage("..api..")
-                .and().areDeclaredInClassesThat().resideOutsideOfPackages("..api.internal..", "..api.operator..")
+                .and().areDeclaredInClassesThat().resideOutsideOfPackages("..api.internal..", "..api.operator..",
+                        "..api.publicpage..")
                 .and().areAnnotatedWith(com.tngtech.archunit.base.DescribedPredicate.describe(
                         "a request mapping", annotation -> annotation.getRawType().getPackageName()
                                 .equals("org.springframework.web.bind.annotation")

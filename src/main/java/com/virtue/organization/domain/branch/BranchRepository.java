@@ -22,5 +22,7 @@ public interface BranchRepository extends JpaRepository<Branch, UUID> {
     List<Branch> page(@Param("status") BranchStatus status, @Param("after") UUID after,
             Limit limit);
 
+    List<Branch> findByStatusOrderByNameAscIdAsc(BranchStatus status);
+
     Optional<Branch> findByIdAndStatus(UUID id, BranchStatus status);
 }
