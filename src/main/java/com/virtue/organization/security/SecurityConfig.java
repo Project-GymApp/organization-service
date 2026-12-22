@@ -6,6 +6,7 @@ import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.List;
 import org.apache.catalina.connector.Connector;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.tomcat.servlet.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
@@ -98,6 +99,10 @@ public class SecurityConfig {
                                 .hasAuthority("SCOPE_organization:tenant-status")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/by-slug/*")
                                 .hasAuthority("SCOPE_organization:tenant-by-slug")
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/by-slug/*/page")
+                                .hasAuthority("SCOPE_organization:public-page")
+                        .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/*/configuration")
+                                .hasAuthority("SCOPE_organization:configuration-read")
                         .requestMatchers(HttpMethod.GET, "/internal/v1/tenants/*/identity")
                                 .hasAuthority("SCOPE_organization:tenant-identity")
                         .anyRequest().denyAll())
@@ -120,6 +125,22 @@ public class SecurityConfig {
                         .hasAuthority("SCOPE_organization:branches-list"))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(serviceTokens)))
                 .addFilterAfter(new InternalTenantHeaderFilter(), AuthorizationFilter.class)
+                .build();
+    }
+
+    @Bean
+    @Order(2)
+    public SecurityFilterChain publicFilterChain(HttpSecurity http, SourceAddress address,
+            @Value("${virtue.public.reads-per-source-hour}") int readsPerHour) throws Exception {
+        return http
+                .securityMatcher("/public/v1/**")
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(new PublicReadLimitFilter(address, readsPerHour), AuthorizationFilter.class)
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/public/v1/**").permitAll()
+                        .anyRequest().denyAll())
                 .build();
     }
 

@@ -95,6 +95,13 @@ virtue:
     port: ${OPERATOR_PORT:9081}
     credential: ${OPERATOR_CREDENTIAL:}
 
+  # The page of a gym, answered without a session. Whose X-Forwarded-For is
+  # believed: loopback, linklocal, uniquelocal, or addresses separated by commas.
+  public:
+    trusted-proxies: ${TRUSTED_PROXIES:loopback}
+    reads-per-source-hour: ${PUBLIC_READS_PER_SOURCE_HOUR:600}
+    base-url: ${APP_BASE_URL}
+
   outbox:
     relay:
       enabled: true
@@ -120,6 +127,8 @@ spring:
 virtue:
   operator:
     credential: local_dev_only
+  public:
+    base-url: http://localhost:5173
 
 logging:
   level:
@@ -137,6 +146,8 @@ spring:
 virtue:
   operator:
     credential: test_operator_credential
+  public:
+    base-url: https://virtue.test
   outbox:
     relay:
       # The relay exists so tests can drive drain() directly; the interval keeps
