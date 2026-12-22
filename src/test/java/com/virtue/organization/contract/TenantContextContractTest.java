@@ -40,12 +40,14 @@ class TenantContextContractTest extends IntegrationTestBase {
         assertThat(result.getResponse().getStatus()).isEqualTo(200);
         assertThat(result.getResponse().getHeader("Cache-Control")).isEqualTo("max-age=300, private");
         Map<String, Object> body = json.readValue(result.getResponse().getContentAsString(), Map.class);
-        assertThat(body.keySet()).containsExactlyInAnyOrder("slug", "name", "logo", "currency", "timezone");
+        assertThat(body.keySet()).containsExactlyInAnyOrder("slug", "name", "logo", "currency", "timezone",
+                "whatsapp", "phone");
         assertThat(body.get("slug")).isEqualTo(gym.getSlug());
         assertThat(body.get("name")).isEqualTo("Gimnasio Norte");
         assertThat(body.get("logo")).isNull();
         assertThat(body.get("currency")).isEqualTo("COP");
         assertThat(body.get("timezone")).isEqualTo("America/Bogota");
+        assertThat(body.get("whatsapp")).isNull();
     }
 
     @Test

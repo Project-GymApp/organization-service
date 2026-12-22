@@ -68,6 +68,9 @@ class CrossTenantSuite extends IntegrationTestBase {
                 new Operation("rename the gym", MockMvcRequestBuilders.patch("/api/v1/tenant")
                         .contentType("application/json").content("{\"name\":\"Renamed by A\"}")),
                 new Operation("read the gym's context", MockMvcRequestBuilders.get("/api/v1/tenant/context")),
+                new Operation("read the gym's page", MockMvcRequestBuilders.get("/api/v1/tenant/page")),
+                new Operation("change the gym's page", MockMvcRequestBuilders.put("/api/v1/tenant/page")
+                        .contentType("application/json").content("{\"published\":true,\"description\":\"De A\"}")),
                 new Operation("read the configuration", MockMvcRequestBuilders.get("/api/v1/configuration")),
                 new Operation("change the configuration", MockMvcRequestBuilders.patch("/api/v1/configuration")
                         .contentType("application/json").content("{\"currency\":\"USD\"}")));
@@ -139,6 +142,8 @@ class CrossTenantSuite extends IntegrationTestBase {
         assertThat(read("SELECT currency FROM configurations WHERE tenant_id = ?", TENANT_A)).isEqualTo("USD");
         assertThat(read("SELECT name FROM tenants WHERE id = ?", TENANT_B)).isEqualTo(nameOfB);
         assertThat(read("SELECT currency FROM configurations WHERE tenant_id = ?", TENANT_B)).isEqualTo(currencyOfB);
+        assertThat(read("SELECT description FROM gym_pages WHERE tenant_id = ?", TENANT_A)).isEqualTo("De A");
+        assertThat(read("SELECT count(*) FROM gym_pages WHERE tenant_id = ?", TENANT_B)).isEqualTo("0");
     }
 
     private static String read(String sql, UUID tenantId) throws SQLException {

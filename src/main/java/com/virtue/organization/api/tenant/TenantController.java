@@ -2,6 +2,7 @@ package com.virtue.organization.api.tenant;
 
 import com.virtue.organization.domain.configuration.Configuration;
 import com.virtue.organization.domain.configuration.ConfigurationService;
+import com.virtue.organization.domain.page.GymPageService;
 import com.virtue.organization.domain.tenant.Tenant;
 import com.virtue.organization.domain.tenant.TenantIdentityService;
 import jakarta.validation.Valid;
@@ -22,10 +23,13 @@ public class TenantController {
 
     private final TenantIdentityService identity;
     private final ConfigurationService configuration;
+    private final GymPageService pages;
 
-    public TenantController(TenantIdentityService identity, ConfigurationService configuration) {
+    public TenantController(TenantIdentityService identity, ConfigurationService configuration,
+            GymPageService pages) {
         this.identity = identity;
         this.configuration = configuration;
+        this.pages = pages;
     }
 
     public record Update(String name, String logoKey, @Email String email, String phone) {
@@ -42,11 +46,11 @@ public class TenantController {
     }
 
     public record ContextResponse(String slug, String name, String logo, String currency,
-            String timezone) {
+            String timezone, String whatsapp, String phone) {
 
-        static ContextResponse of(Tenant tenant, Configuration configuration) {
+        static ContextResponse of(Tenant tenant, Configuration configuration, String whatsapp) {
             return new ContextResponse(tenant.getSlug(), tenant.getName(), null,
-                    configuration.getCurrency(), configuration.getTimezone());
+                    configuration.getCurrency(), configuration.getTimezone(), whatsapp, tenant.getPhone());
         }
     }
 
@@ -54,7 +58,8 @@ public class TenantController {
     public ResponseEntity<ContextResponse> context() {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
-                .body(ContextResponse.of(identity.current(), configuration.current()));
+                .body(ContextResponse.of(identity.current(), configuration.current(),
+                        pages.whatsapp().orElse(null)));
     }
 
     @GetMapping
