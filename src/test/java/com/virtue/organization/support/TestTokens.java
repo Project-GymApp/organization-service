@@ -57,7 +57,8 @@ public final class TestTokens {
     }
 
     public static final String[] ALL_SCOPES = {"organization:tenant-status",
-            "organization:tenant-by-slug", "organization:tenant-identity", "organization:branches-list"};
+            "organization:tenant-by-slug", "organization:tenant-identity", "organization:branches-list",
+            "organization:public-page", "organization:configuration-read"};
 
     public static String serviceBearer() {
         return "Bearer " + forService("organization", 300, ALL_SCOPES);

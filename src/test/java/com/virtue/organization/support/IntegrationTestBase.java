@@ -74,6 +74,18 @@ public abstract class IntegrationTestBase {
         registry.add("management.server.port", () -> String.valueOf(MANAGEMENT_PORT));
     }
 
+    public static void state(java.util.UUID tenantId, String status, String provisioning) {
+        try (Connection c = ownerConnection(); var st = c.prepareStatement(
+                "UPDATE tenants SET status = ?, provisioning_state = ?, owner_user_id = gen_random_uuid() WHERE id = ?")) {
+            st.setString(1, status);
+            st.setString(2, provisioning);
+            st.setObject(3, tenantId);
+            st.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public static void advance(java.util.UUID tenantId) {
         try (Connection c = ownerConnection(); var st = c.prepareStatement(
                 "UPDATE tenants SET provisioning_state = 'OWNER_ASSIGNED', owner_user_id = gen_random_uuid() WHERE id = ?")) {
