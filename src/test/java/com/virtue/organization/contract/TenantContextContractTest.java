@@ -2,6 +2,7 @@ package com.virtue.organization.contract;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.virtue.organization.domain.tenant.Slug;
 import com.virtue.organization.domain.tenant.Tenant;
@@ -14,8 +15,10 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.ObjectMapper;
 
 class TenantContextContractTest extends IntegrationTestBase {
@@ -80,10 +83,11 @@ class TenantContextContractTest extends IntegrationTestBase {
                 "phone", "currency", "enrollmentFee", "branches");
         assertThat(shown.get("slug")).isEqualTo(gym.getSlug());
 
-        for (String staffRoute : new String[] {"/api/v1/tenant", "/api/v1/branches", "/api/v1/configuration"}) {
+        for (String staffRoute : new String[] {"/api/v1/tenant", "/api/v1/tenant/page", "/api/v1/branches", "/api/v1/configuration"}) {
             int status = mockMvc.perform(get(staffRoute).header("Authorization", client)).andReturn().getResponse().getStatus();
             assertThat(status).as(staffRoute).isEqualTo(401);
         }
+        assertThat(changesThePage(client)).isEqualTo(401);
     }
 
     @Test
@@ -91,19 +95,34 @@ class TenantContextContractTest extends IntegrationTestBase {
     void operatorIsRefused() throws Exception {
         String operator = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
 
-        for (String route : new String[] {"/api/v1/tenant/context", "/api/v1/page-gym", "/api/v1/tenant", "/api/v1/branches",
-                "/api/v1/configuration", "/internal/v1/tenants/" + UUID.randomUUID() + "/identity"}) {
+        for (String route : guarded()) {
             int status = mockMvc.perform(get(route).header("Authorization", operator)).andReturn().getResponse().getStatus();
             assertThat(status).as(route).isEqualTo(401);
         }
+        assertThat(changesThePage(operator)).isEqualTo(401);
     }
 
     @Test
     @DisplayName("no session is refused with 401")
     void noSessionIsRefused() throws Exception {
-        int status = mockMvc.perform(get("/api/v1/tenant/context")).andReturn().getResponse().getStatus();
+        for (String route : guarded()) {
+            int status = mockMvc.perform(get(route)).andReturn().getResponse().getStatus();
+            assertThat(status).as(route).isEqualTo(401);
+        }
+        assertThat(changesThePage(null)).isEqualTo(401);
+    }
 
-        assertThat(status).isEqualTo(401);
+    private static String[] guarded() {
+        return new String[] {"/api/v1/tenant/context", "/api/v1/page-gym", "/api/v1/tenant", "/api/v1/tenant/page",
+                "/api/v1/branches", "/api/v1/configuration", "/internal/v1/tenants/" + UUID.randomUUID() + "/identity",
+                "/internal/v1/tenants/by-slug/nadie/page"};
+    }
+
+    private int changesThePage(String authorization) throws Exception {
+        MockHttpServletRequestBuilder change = put("/api/v1/tenant/page").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"published\":true}");
+        return mockMvc.perform(authorization == null ? change : change.header("Authorization", authorization))
+                .andReturn().getResponse().getStatus();
     }
 
     private Map<String, Object> contextOf(Tenant gym) throws Exception {
