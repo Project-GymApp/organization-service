@@ -5,6 +5,7 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 import org.apache.catalina.connector.Connector;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -31,6 +32,8 @@ import org.springframework.web.cors.CorsConfiguration;
 @EnableConfigurationProperties({JwtProperties.class, OperatorProperties.class})
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    private static final Set<String> ANY_SESSION = Set.of("/api/v1/tenant/context", "/api/v1/page-gym");
 
     private final JwtProperties jwtProperties;
     private final OperatorProperties operatorProperties;
@@ -152,7 +155,7 @@ public class SecurityConfig {
         sessions.setJwtValidator(ServiceTokenValidators.anySession());
         return http
                 .securityMatcher(request -> "GET".equals(request.getMethod())
-                        && "/api/v1/tenant/context".equals(request.getRequestURI()))
+                        && ANY_SESSION.contains(request.getRequestURI()))
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(request -> cors()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

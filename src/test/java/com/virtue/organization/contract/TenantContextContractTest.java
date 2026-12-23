@@ -73,6 +73,13 @@ class TenantContextContractTest extends IntegrationTestBase {
         assertThat(context.getResponse().getStatus()).isEqualTo(200);
         assertThat(json.readValue(context.getResponse().getContentAsString(), Map.class).get("name")).isEqualTo("Gimnasio Norte");
 
+        MvcResult page = mockMvc.perform(get("/api/v1/page-gym").header("Authorization", client)).andReturn();
+        assertThat(page.getResponse().getStatus()).isEqualTo(200);
+        Map<String, Object> shown = json.readValue(page.getResponse().getContentAsString(), Map.class);
+        assertThat(shown.keySet()).containsExactlyInAnyOrder("slug", "name", "logo", "description", "whatsapp",
+                "phone", "currency", "enrollmentFee", "branches");
+        assertThat(shown.get("slug")).isEqualTo(gym.getSlug());
+
         for (String staffRoute : new String[] {"/api/v1/tenant", "/api/v1/branches", "/api/v1/configuration"}) {
             int status = mockMvc.perform(get(staffRoute).header("Authorization", client)).andReturn().getResponse().getStatus();
             assertThat(status).as(staffRoute).isEqualTo(401);
@@ -84,7 +91,7 @@ class TenantContextContractTest extends IntegrationTestBase {
     void operatorIsRefused() throws Exception {
         String operator = "Bearer " + TestTokens.forOperator(UUID.randomUUID());
 
-        for (String route : new String[] {"/api/v1/tenant/context", "/api/v1/tenant", "/api/v1/branches",
+        for (String route : new String[] {"/api/v1/tenant/context", "/api/v1/page-gym", "/api/v1/tenant", "/api/v1/branches",
                 "/api/v1/configuration", "/internal/v1/tenants/" + UUID.randomUUID() + "/identity"}) {
             int status = mockMvc.perform(get(route).header("Authorization", operator)).andReturn().getResponse().getStatus();
             assertThat(status).as(route).isEqualTo(401);

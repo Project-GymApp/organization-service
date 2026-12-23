@@ -121,7 +121,9 @@ The code carries no comments (constitution, Principle X). What a change here cou
 - **The operator credential is compared in constant time.**
 - **The outbox drain leaves out rows that used up their attempts.** A full batch of them would stop every newer event.
 - **Provisioning has no rollback.** An interrupted one leaves an unusable gym and a retry resumes it.
-- **`GET /tenant/context` asks for no permission,** so a gym cannot break its own screens by removing one.
+- **`GET /tenant/context` and `GET /page-gym` ask for no permission:** any session of the gym, staff's or client's,
+  reads them, so a gym cannot break its own screens by removing one. `page-gym` is the public page's body, whether
+  the page is on or off; it holds nothing the page would not show.
 - **Internal error messages are logged and never returned:** they can reveal the schema or a tenant.
 
 ## Not built yet

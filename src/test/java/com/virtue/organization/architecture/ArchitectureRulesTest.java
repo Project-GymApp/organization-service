@@ -105,7 +105,8 @@ class ArchitectureRulesTest {
     }
 
     private static final java.util.Set<String> PERMISSION_FREE = java.util.Set.of(
-            "com.virtue.organization.api.tenant.TenantController.context()");
+            "com.virtue.organization.api.tenant.TenantController.context()",
+            "com.virtue.organization.api.page.PageGymController.get()");
 
     @Test
     void tenantFacingEndpointsRequireAPermission() {
