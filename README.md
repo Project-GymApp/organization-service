@@ -22,6 +22,8 @@ row-level security policy.
 |------|--------|----------------|
 | 8081 | `/api/v1` (staff), `/internal/v1/branches`, `/internal/v1/configuration` (C5, C6) | Staff session token, verified locally |
 | 8081 | `/internal/v1/tenants/**` (C7, C7a, C18) | Service token from Auth for `organization` with the contract's scope (001 C21), verified locally |
+| 8081 | `/public/v1/gyms/{slug}/page` and `/page/head` (017: a gym's page, and its title and tags for the edge) | None. Limited per source; a page that is off and a code nobody has answer the same 404 |
+| 8081 | `GET /internal/v1/tenants/by-slug/{slug}/page` (C37, 017) | Service token with `organization:public-page` |
 | 8081 | `GET /internal/v1/branches` (C23, 009: every branch, by name, for Reporting) | Service token with `organization:branches-list` and `X-Virtue-Tenant-Id` |
 | 9081 | `/operator/v1` — finding gyms, suspending and lifting (015) | An operator's token from Virtue's console, verified locally; or the server's static credential, never both |
 | 9081 | `/operator/v1` — provisioning | The server's static credential only |
@@ -45,6 +47,10 @@ service tokens, whatever they grant.
 Suspending needs a reason, and the record keeps it with who suspended and who lifted.
 Neither reaches the gym: its events say `VIRTUE`. Lifting removes only Virtue's own
 suspension; a gym whose subscription is cancelled stays closed.
+
+**A gym's page (017).** Off until the gym turns it on with `PUT /api/v1/tenant/page`, which needs
+`tenant.update`. `PUBLIC_READS_PER_SOURCE_HOUR` (600) limits the reads of one address; an
+address a request forwards is believed only from `TRUSTED_PROXIES`.
 
 ## Two database roles, and why it matters
 
